@@ -2997,7 +2997,8 @@ CONFIG.notice = "※안내장※\n입장을 환영합니다!\n도우미를 누�
 CONFIG.update = { v: '1.0', date: '26.12.09', notes: [],
   newChars: ['차욱'], newTrash: ['차욱'], newSongs: [] };
 var SEEN_MAP = (function () { try { return JSON.parse(localStorage.getItem('mb_seen') || '{}') || {}; } catch (e) { return {}; } })();
-function newKey(kind, name) { return kind + ':' + name + '@' + ((CONFIG.update || {}).v || ''); }
+function newKey(kind, name) { const U = CONFIG.update || {}; /* 아이콘은 새 목록이 바뀌면 다시 뜨게 목록까지 열쇠에 넣음 */
+  return kind + ':' + name + '@' + (U.v || '') + (kind === 'f' ? '#' + [U.newChars, U.newTrash, U.newSongs].map(function (l) { return (l || []).join(','); }).join('|') : ''); }
 function isNew(kind, name) {
   const U = CONFIG.update || {}; const L = kind === 'c' ? U.newChars : kind === 't' ? U.newTrash : kind === 's' ? U.newSongs : null;
   if (!name || !L || !(L.indexOf('*') >= 0 || L.indexOf(name) >= 0)) return 0;
