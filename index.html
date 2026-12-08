@@ -1564,7 +1564,7 @@ function openPlaylist() {
     });
   }
   au.ontimeupdate = function () { if (au.duration && au.src !== PV_SILENT) knob.style.left = Math.min(100, au.currentTime / au.duration * 100) + '%'; };
-  au.onended = function () { if (au.src === PV_SILENT || !songs.length) return; play((cur + 1) % songs.length); };
+  au.onended = function () { if (au.src === PV_SILENT || !songs.length) return; next(); };
   function stopAll() { token++; try { au.pause(); } catch (e) {} setPlaying(false); }
   function openSp() { const sg = songs[cur < 0 ? 0 : cur]; if (sg && sg.url) window.open(sg.url, '_blank', 'noopener'); }
   songs.forEach(function (sg, i) {
@@ -1581,8 +1581,11 @@ function openPlaylist() {
   function syncSb() { const r = list.clientHeight / Math.max(1, list.scrollHeight); const thh = Math.max(14, sb.clientHeight * Math.min(1, r));
     const max = list.scrollHeight - list.clientHeight; th.style.height = thh + 'px'; th.style.top = (max > 0 ? (sb.clientHeight - thh) * list.scrollTop / max : 0) + 'px'; }
   list.addEventListener('scroll', syncSb);
-  const prev = function () { if (songs.length) sel((cur <= 0 ? songs.length : cur) - 1); };
-  const next = function () { if (songs.length) sel((cur + 1) % songs.length); };
+  /* 이전/다음: 누르면 바로 재생. 미리듣기 없는 곡은 건너뜀 */
+  const step = function (d) { const n = songs.length; if (!n) return; let i = cur < 0 ? (d > 0 ? -1 : 0) : cur;
+    for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (songs[i].ap) { play(i); return; } } };
+  const prev = function () { step(-1); };
+  const next = function () { step(1); };
   const rand = function () { if (songs.length) { let i; do { i = Math.floor(Math.random() * songs.length); } while (songs.length > 1 && i === cur); play(i); } };
   [['prev', prev, '이전'], ['play', function () { play(cur < 0 ? 0 : cur); }, '재생'], ['stop', function () { stopAll(); lcdT.textContent = '■ STOP'; lcd.classList.remove('long'); }, '정지'], ['next', next, '다음']].forEach(function (x) {
     const b = h('button', 'wa-rb ' + x[0]); b.type = 'button'; b.title = x[2]; b.addEventListener('click', x[1]); tr.appendChild(b); });
