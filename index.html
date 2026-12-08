@@ -1099,6 +1099,9 @@
   .fbar .fb-b { flex:none; font:inherit; font-size:12px; height:20px; padding:0 9px; border:1px solid #fff; border-right-color:#404040; border-bottom-color:#404040; background:#d4d0c8; color:#000; cursor:pointer; }
   .fbar .fb-b:active, .fbar.open .fb-b { border-color:#404040 #fff #fff #404040; }
   .files .empty { grid-column:1 / -1; }
+
+  .tnote { background:#000; color:#fff; padding:16px 16px 20px; min-height:150px; max-height:56vh; overflow-y:auto; white-space:pre-wrap; word-break:keep-all; line-height:1.8; font-size:13px; }
+  .win:has(> .body > .tnote) > .body { padding:0 !important; background:#000 !important; }
 </style>
 </head>
 <body>
@@ -1136,7 +1139,9 @@ const CONFIG = {
     { name: "진짜최종_수정본_final2.txt", size: "4KB", say: "최종이 아니었습니다." }
   ],
   /* 캐릭터별 폐기 설정: "이름": "내용" 으로 채우면 휴지통에서 눌렀을 때 뜸 */
-  trashNotes: {},
+  trashNotes: {
+    "고도": "고도라는 이름은 원래 마약쟁이 캐릭터 이름으로 쓸 예정이였다.\n고도에서 추락한 고도 라는 문장이 좋아보였으나\n구원을 기다리는 고도를 기다리며의 고도가 되었다."
+  },
   fortunes: ["오늘은 되는 날이야. 일단 질러.", "가만히 있어. 그게 제일 잘하는 거야.", "밥은 먹고 다녀. 운세는 그 다음이야.", "오늘 연락 오는 사람 조심해.", "지갑 조심해. 특히 새벽에.", "생각보다 잘하고 있어. 진짜로.", "오늘은 일찍 자. 내일의 네가 고마워할 거야.", "기다리던 소식이 와. 근데 좀 늦어.", "하기 싫은 거 먼저 해. 그럼 하루가 편해.", "오늘은 네가 주인공이야. 조연은 꺼지라 그래.", "물 좀 마셔. 커피 말고.", "미뤄둔 거 오늘 하면 대박 나."],
   folders: [
     {
@@ -1325,7 +1330,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
   /* 창은 한 번에 하나만: 새 창을 열면 앞의 창은 닫힘.
      딸린 창(캐릭터←폴더, 비번·안내←방명록, 질문 등←도우미)은 부모를 남기고, 플리는 노래가 끊기지 않게 남김 */
   if (!wins[id]) {
-    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : null;
+    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : null;
     Object.keys(wins).forEach(function (k) {
       if (k === id || k === 'playlist') return;
       if (parent && k.indexOf(parent) === 0) return;
@@ -2578,17 +2583,22 @@ const TRASH_SVG = '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEd
 function openTrash() {
   const N = CONFIG.trashNotes || {};
   const T = (CONFIG.trash || []).concat(((CONFIG.folders[0] || {}).chars || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); }).map(function (c) {
-    return { name: c.name + '_폐기설정.txt', size: N[c.name] ? Math.max(1, Math.round(N[c.name].length / 100)) + 'KB' : '0KB', say: N[c.name] || '아직 버린 설정이 없습니다.' }; }));
+    return { note: true, name: c.name + '_폐기설정.txt', size: N[c.name] ? Math.max(1, Math.round(N[c.name].length / 100)) + 'KB' : '0KB', say: N[c.name] || '아직 버린 설정이 없습니다.' }; }));
   const box = h('div', 'trash');
   const msg = h('div', 'trash-msg', T.length ? '폐기 설정 보관함 · 항목 ' + T.length + '개' : '휴지통이 비었어요.');
   const list = h('div', 'trash-list');
   T.forEach(function (it) {
     const row = h('div', 'trash-row'); row.appendChild(h('span', 'tn', it.name)); row.appendChild(h('span', 'ts', it.size || ''));
-    row.addEventListener('click', function () { list.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); }); row.classList.add('on'); msg.textContent = it.say || '복원할 수 없습니다. 이미 흑역사입니다.'; });
+    row.addEventListener('click', function () { list.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); }); row.classList.add('on');
+      if (it.note) { /* 캐릭터 파일: 검은 바탕에 흰 글씨로 폐기 설정 */
+        if (wins.tnote) closeWin('tnote');
+        const nb = h('div', 'tnote', it.say); openWin('tnote', it.name, nb, 400, false, true);
+        msg.textContent = it.name; return; }
+      msg.textContent = it.say || '복원할 수 없습니다. 이미 흑역사입니다.'; });
     list.appendChild(row);
   });
   const btns = h('div', 'btns'); const emp = h('button', 'xp-btn', '휴지통 비우기'); emp.type = 'button';
-  emp.addEventListener('click', function () { msg.textContent = '비워지지 않습니다. 흑역사는 영원합니다.'; });
+  emp.addEventListener('click', function () { msg.textContent = '물삐 뇌에서는 영원함'; });
   btns.appendChild(emp);
   box.appendChild(list); box.appendChild(msg); box.appendChild(btns);
   openWin('trash', '휴지통', box, 340, true);
