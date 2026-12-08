@@ -1836,6 +1836,25 @@
 
   .win.emb.wa-win .wa-foot { flex-wrap:wrap; justify-content:center; gap:5px 8px !important; }
   .win.emb.wa-win .wa-src { text-align:center; }
+
+  /* 플리: 투명. 목록은 그냥 스크롤, 아래는 아이콘만 */
+  body .wa-panel { background:none !important; box-shadow:none !important; border:none !important; border-radius:0 !important; padding:0 !important; }
+  body .wa-panel::before, body .wa-panel::after { display:none !important; }
+  body .wa-list { color:#222 !important; text-shadow:none !important; overflow-y:auto !important; scrollbar-width:thin; scrollbar-color:#b9cf8a transparent; padding-right:2px; }
+  body .wa-list::-webkit-scrollbar { width:6px; } body .wa-list::-webkit-scrollbar-thumb { background:#b9cf8a; border-radius:3px; } body .wa-list::-webkit-scrollbar-track { background:transparent; }
+  body .wa-sb { display:none !important; }
+  body .wa-row { color:#222 !important; text-shadow:none !important; border-bottom:1px dotted #d5e2b4; }
+  body .wa-row:hover { background:#f1f8e1 !important; }
+  body .wa-row.on { background:#dff0b8 !important; box-shadow:none !important; color:#1f3a08 !important; font-weight:700; }
+  body .wa-lcd { background:none !important; box-shadow:none !important; border:none !important; color:#3f8f1a !important; text-shadow:none !important; font-weight:700; padding-left:2px !important; padding-right:2px !important; }
+  body .wa-rb { background:none !important; box-shadow:none !important; border:none !important; }
+  body .wa-rb::before, body .wa-rb::after { filter:brightness(0) !important; opacity:.72; }
+  body .wa-rb:hover::before, body .wa-rb:hover::after { opacity:1; }
+  body .wa-b { background:none !important; border:none !important; box-shadow:none !important; font-size:17px !important; padding:0 4px !important; line-height:1; color:#222 !important; cursor:pointer; filter:grayscale(1) brightness(.5); }
+  body .wa-b:hover { filter:none; }
+  body .wa-pos { color:#444 !important; } body .wa-pos i { background:#c9d8a8 !important; height:2px !important; } body .wa-pos b { background:#5aa516 !important; box-shadow:none !important; border:none !important; }
+  .win.emb.wa-win > .body { padding:0 14px 8px !important; }
+  .win.emb.wa-win .wa-foot { flex-wrap:nowrap !important; justify-content:center; gap:2px 6px !important; }
 </style>
 </head>
 <body class="prelogin">
@@ -2396,8 +2415,8 @@ function openPlaylist() {
   const rand = function () { if (songs.length) { let i; do { i = Math.floor(Math.random() * songs.length); } while (songs.length > 1 && i === cur); play(i); } };
   [['prev', prev, '이전'], ['play', function () { play(cur < 0 ? 0 : cur); }, '재생'], ['stop', function () { stopAll(); if (wins.playlist) wins.playlist.win.classList.remove('picked'); lcdT.textContent = '■ STOP'; lcd.classList.remove('long'); }, '정지'], ['next', next, '다음']].forEach(function (x) {
     const b = h('button', 'wa-rb ' + x[0]); b.type = 'button'; b.title = x[2]; b.addEventListener('click', x[1]); tr.appendChild(b); });
-  [['랜덤', rand], ['처음', function () { if (songs.length) sel(0); }], ['스포티파이', openSp]].forEach(function (x) {
-    const b = h('button', 'wa-b', x[0]); b.type = 'button'; b.addEventListener('click', x[1]); btns.appendChild(b); });
+  [['🔀', rand, '랜덤 재생'], ['🔗', openSp, '스포티파이에서 열기']].forEach(function (x) {
+    const b = h('button', 'wa-b', x[0]); b.type = 'button'; if (x[2]) { b.title = x[2]; b.setAttribute('aria-label', x[2]); } b.addEventListener('click', x[1]); btns.appendChild(b); });
 
   openWin('playlist', '노래들을레?', box, 380, true);
   const w = wins.playlist.win; w.classList.add('wa-win');
