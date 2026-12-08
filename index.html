@@ -1155,6 +1155,15 @@
   @keyframes lovein { to { transform:translate(-50%,-50%) scale(1); } }
 
   .pw-in { -webkit-text-security: disc; text-security: disc; letter-spacing:3px; }
+
+  /* 맨 위 전광판: 검은 띠에 흰 글씨가 흘러감 */
+  #mq { position:fixed; left:0; right:0; top:0; height:22px; z-index:3; background:#000; color:#fff; overflow:hidden; white-space:nowrap; pointer-events:none; border-bottom:1px solid #333; }
+  #mq .mq-in { display:inline-block; height:22px; line-height:22px; font-size:12.5px; will-change:transform; animation: mqrun 26s linear infinite;
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important; -webkit-font-smoothing:antialiased !important; font-weight:600; letter-spacing:.2px; }
+  #mq .mq-in span { display:inline-block; padding-right:120px; }
+  @keyframes mqrun { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  #desk { top:22px !important; }
+  @media (prefers-reduced-motion: reduce) { #mq .mq-in { animation-duration:80s; } }
 </style>
 </head>
 <body>
@@ -1378,6 +1387,7 @@ const CONFIG = {
     nickField: "",
     memoField: ""
   },
+  marquee: "‼️사진은 에셋을 새로 뽑은 친구들만 넣어놨습니다‼️",   // 맨 위 전광판 문구 (비우면 안 뜸)
   guestbook: {
     api: "https://script.google.com/macros/s/AKfycbxzhQ8oIljE9q-2gb5HHJRtxZncPmhxt_7AgLdbKPjKL3nBnpeYaHPWoUmx2jnpl1eTrg/exec",              // 방명록 저장소(구글 앱스 스크립트) 주소
     sheetUrl: "",         // 방명록 응답이 쌓이는 구글 시트 주소 (본인 계정만 열림)
@@ -2821,6 +2831,16 @@ function flowerFanfare() {
   })();
   setTimeout(function () { msg.classList.add('out'); }, 2600); setTimeout(function () { msg.remove(); }, 3400);
 }
+
+/* 맨 위 전광판 */
+(function () {
+  const t = (CONFIG.marquee || '').trim(); if (!t) return;
+  const bar = h('div'); bar.id = 'mq'; const inn = h('div', 'mq-in');
+  const n = Math.max(2, Math.ceil(innerWidth * 2 / Math.max(200, t.length * 13 + 120)));
+  for (let i = 0; i < n * 2; i++) inn.appendChild(h('span', null, t));
+  bar.appendChild(inn); document.body.appendChild(bar);
+  inn.style.animationDuration = Math.max(14, Math.round(n * (t.length * 13 + 120) / 55)) + 's';
+})();
 </script>
 </body>
 </html>
