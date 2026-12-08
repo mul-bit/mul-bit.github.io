@@ -1171,6 +1171,26 @@
   .gbl-tabs { display:flex; gap:4px; padding:0 0 6px; }
   .gbl-tab { font:inherit; font-size:12px; height:22px; padding:0 12px; border:1px solid #fff; border-right-color:#404040; border-bottom-color:#404040; background:#d4d0c8; color:#000; cursor:pointer; }
   .gbl-tab.on { border-color:#404040 #fff #fff #404040; background:#fff; font-weight:700; }
+
+  /* 질문 게시판 */
+  .qb .qb-row { display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; border:none; border-bottom:1px dotted #999; background:#fff; color:#000; cursor:pointer; text-align:left; font:inherit; }
+  .qb .qb-row:hover { background:#e8eefc; }
+  .qb-no { flex:none; width:24px; text-align:center; font-size:11px; color:#666; }
+  .qb-mid { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; }
+  .qb-mid b { font-size:13px; } .qb-mid small { flex-basis:100%; font-size:11px; color:#666; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .qb-done { font-style:normal; font-size:10px; padding:0 5px; line-height:15px; background:#0a246a; color:#fff; }
+  .qb-lock { flex:none; font-size:10px; color:#888; border:1px solid #bbb; padding:0 4px; line-height:15px; }
+  .qv { display:flex; flex-direction:column; gap:6px; }
+  .qv-h { font-size:15px; font-weight:700; color:#000; } .qv-meta { font-size:11px; color:#666; }
+  .qv-q, .qv-a, .qv-ta, .qb-mid b, .qb-mid small, .qv-h { font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif !important; -webkit-font-smoothing:antialiased !important; }
+  .qv-q, .qv-a { background:#fff; border:2px inset #c0c0c0; padding:10px 12px; font-size:14px; line-height:1.7; color:#111; white-space:pre-wrap; word-break:break-word; max-height:28vh; overflow-y:auto; }
+  .qv-a { background:#fffbe6; } .qv-a.none { color:#888; background:#f4f4f4; }
+  .qv-al { font-size:12px; font-weight:700; color:#000; margin-top:6px; }
+  .qv-ta { width:100%; box-sizing:border-box; height:110px; resize:vertical; border:2px inset #c0c0c0; padding:8px 10px; font-size:14px; line-height:1.6; color:#111; background:#fffbe6; }
+  .qv-st { font-size:12px; color:#000; min-height:15px; } .qv-btns { display:flex; justify-content:space-between; gap:8px; }
+  .qv-btns .sure { background:#c00000 !important; color:#fff !important; }
+  .notepad .form .row { gap:6px; } .notepad .form .row .cnt { flex:1; }
+  .notepad .form input.pw-in { -webkit-text-security: disc; }
 </style>
 </head>
 <body>
@@ -1458,7 +1478,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
   /* 창은 한 번에 하나만: 새 창을 열면 앞의 창은 닫힘.
      딸린 창(캐릭터←폴더, 비번·안내←방명록, 질문 등←도우미)은 부모를 남기고, 플리는 노래가 끊기지 않게 남김 */
   if (!wins[id]) {
-    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : null;
+    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : null;
     Object.keys(wins).forEach(function (k) {
       if (k === id || k === 'playlist') return;
       if (parent && k.indexOf(parent) === 0) return;
@@ -2191,36 +2211,25 @@ function gbCall(data) {
 }
 /* 관리자: 쌓인 글 목록 */
 function openGbList(pw) {
-  const box = h('div', 'gbl'), tabs = h('div', 'gbl-tabs'), top = h('div', 'gbl-top', '불러오는 중...'), list = h('div', 'gbl-list');
-  const tA = h('button', 'gbl-tab on', '방명록'), tB = h('button', 'gbl-tab', '질문'); tA.type = tB.type = 'button';
-  tabs.appendChild(tA); tabs.appendChild(tB); box.appendChild(tabs); box.appendChild(top); box.appendChild(list);
+  const box = h('div', 'gbl'), top = h('div', 'gbl-top', '불러오는 중...'), list = h('div', 'gbl-list');
+  box.appendChild(top); box.appendChild(list);
   if (wins.gblist) closeWin('gblist');
   openWin('gblist', '방명록 - 목록', box, 400, true, true);
-  const fmt = function (t) { if (!t) return ''; const d = new Date(t), z = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '.' + z(d.getMonth() + 1) + '.' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
-  const isQ = function (it) { return String(it.nick).indexOf('[질문]') === 0; };
-  let rows = [], mode = 'g';
-  function draw() {
-    const show = rows.filter(function (it) { return (mode === 'q') === isQ(it); });
-    tA.textContent = '방명록 ' + rows.filter(function (it) { return !isQ(it); }).length; tB.textContent = '질문 ' + rows.filter(isQ).length;
-    tA.classList.toggle('on', mode === 'g'); tB.classList.toggle('on', mode === 'q');
-    list.innerHTML = ''; top.textContent = '모두 ' + show.length + '개';
-    if (!show.length) list.appendChild(h('div', 'gbl-empty', mode === 'q' ? '아직 들어온 질문이 없습니다.' : '아직 남긴 글이 없습니다.'));
-    show.forEach(function (it) {
-      const row = h('div', 'gbl-row'), hd = h('div', 'gbl-hd');
-      hd.appendChild(h('b', null, isQ(it) ? (String(it.nick).slice(4) || '이름 없음') : it.nick)); hd.appendChild(h('span', null, fmt(it.t)));
-      const del = h('button', 'gbl-del', '삭제'); del.type = 'button';
-      del.addEventListener('click', function () {
-        if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '진짜 삭제'; setTimeout(function () { del.classList.remove('sure'); del.textContent = '삭제'; }, 3000); return; }
-        del.disabled = true; gbCall({ act: 'del', pw: pw, id: it.id }).then(load).catch(function () { top.textContent = '지우지 못했습니다.'; });
-      });
-      hd.appendChild(del); row.appendChild(hd); row.appendChild(h('div', 'gbl-memo', it.memo)); list.appendChild(row);
-    });
-  }
-  tA.addEventListener('click', function () { mode = 'g'; draw(); }); tB.addEventListener('click', function () { mode = 'q'; draw(); });
   function load() {
     gbCall({ act: 'list', pw: pw }).then(function (r) {
       if (!r || !r.ok) { top.textContent = '불러오지 못했습니다.'; return; }
-      rows = r.rows; draw();
+      list.innerHTML = ''; top.textContent = '모두 ' + r.rows.length + '개';
+      if (!r.rows.length) list.appendChild(h('div', 'gbl-empty', '아직 남긴 글이 없습니다.'));
+      r.rows.forEach(function (it) {
+        const row = h('div', 'gbl-row'), hd = h('div', 'gbl-hd');
+        hd.appendChild(h('b', null, it.nick)); hd.appendChild(h('span', null, qFmt(it.t)));
+        const del = h('button', 'gbl-del', '삭제'); del.type = 'button';
+        del.addEventListener('click', function () {
+          if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '진짜 삭제'; setTimeout(function () { del.classList.remove('sure'); del.textContent = '삭제'; }, 3000); return; }
+          del.disabled = true; gbCall({ act: 'del', pw: pw, id: it.id }).then(load).catch(function () { top.textContent = '지우지 못했습니다.'; });
+        });
+        hd.appendChild(del); row.appendChild(hd); row.appendChild(h('div', 'gbl-memo', it.memo)); list.appendChild(row);
+      });
     }).catch(function () { top.textContent = '불러오지 못했습니다. 잠시 뒤에 다시.'; });
   }
   load();
@@ -2272,29 +2281,104 @@ function openQna() {
   const box = h('div', 'notepad');
   const form = h('div', 'form');
   const nick = h('input'); nick.type = 'text'; nick.maxLength = 16; nick.placeholder = '닉네임';
-  const memo = h('textarea'); memo.maxLength = 240; memo.placeholder = '궁금한 거 아무거나';
-  const row = h('div', 'row'); const cnt = h('span', 'cnt', '0 / 240');
+  const qpw = h('input', 'pw-in'); qpw.type = 'text'; qpw.maxLength = 20; qpw.placeholder = '4자 이상 (다른 데서 쓰는 비번 말고)';
+  qpw.setAttribute('autocomplete', 'off'); qpw.setAttribute('autocorrect', 'off'); qpw.setAttribute('autocapitalize', 'off'); qpw.spellcheck = false; qpw.setAttribute('data-lpignore', 'true'); qpw.setAttribute('data-1p-ignore', 'true'); qpw.name = 'memo-' + Date.now();
+  const memo = h('textarea'); memo.maxLength = 300; memo.placeholder = '궁금한 거 아무거나';
+  const row = h('div', 'row'); const cnt = h('span', 'cnt', '0 / 300');
   const save = h('button', 'xp-btn', '보내기'); save.type = 'button';
+  const lst = h('button', 'xp-btn', '목록'); lst.type = 'button';
   const st = h('div', 'st');
-  row.appendChild(cnt); row.appendChild(save);
+  row.appendChild(cnt); row.appendChild(save); row.appendChild(lst);
   form.appendChild(h('label', null, '닉네임')); form.appendChild(nick);
+  form.appendChild(h('label', null, '비밀번호 (내 글 열어볼 때 씀)')); form.appendChild(qpw);
   form.appendChild(h('label', null, '질문')); form.appendChild(memo);
   form.appendChild(row); form.appendChild(st); box.appendChild(form);
-  memo.addEventListener('input', function () { cnt.textContent = memo.value.length + ' / 240'; });
+  memo.addEventListener('input', function () { cnt.textContent = memo.value.length + ' / 300'; });
+  lst.addEventListener('click', openQBoard);
   let busy = false;
   save.addEventListener('click', function () {
     if (busy) return;
     st.className = 'st';
     if (!nick.value.trim()) { st.className = 'st err'; st.textContent = '닉네임을 정해주세요.'; return; }
+    if (qpw.value.length < 4) { st.className = 'st err'; st.textContent = '비밀번호를 4자 이상 정해주세요.'; return; }
     if (!memo.value.trim()) { st.className = 'st err'; st.textContent = '질문을 적어주세요.'; return; }
     if (!(CONFIG.guestbook || {}).api) { st.className = 'st err'; st.textContent = '아직 연결 전입니다. (미리보기)'; return; }
     busy = true; save.disabled = true; st.textContent = '보내는 중...';
-    gbCall({ act: 'add', nick: '[질문]' + nick.value.trim().slice(0, 16), memo: memo.value.trim() })
-      .then(function (r) { if (r && r.ok === false) throw new Error('x'); memo.value = ''; cnt.textContent = '0 / 240'; st.textContent = '질문이 접수되었습니다.'; })
+    gbCall({ act: 'qadd', nick: nick.value.trim(), qpw: qpw.value, memo: memo.value.trim() })
+      .then(function (r) { if (!r || r.ok === false) throw new Error('x'); memo.value = ''; cnt.textContent = '0 / 300'; st.textContent = '질문이 접수되었습니다. 목록에서 비밀번호로 열어볼 수 있어요.'; })
       .catch(function () { st.className = 'st err'; st.textContent = '보내지 못했습니다. 다시 시도해주세요.'; })
       .then(function () { busy = false; save.disabled = false; });
   });
   openWin('qna', '질문주세요. - 메모장', box, 360);
+}
+/* 질문 게시판: 제목은 전부 "질문!!!", 내용은 글쓴이 비번(또는 관리자 비번)으로만 열림 */
+function qFmt(t) { if (!t) return ''; const d = new Date(t), z = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '.' + z(d.getMonth() + 1) + '.' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+function openQBoard() {
+  const box = h('div', 'gbl'), top = h('div', 'gbl-top', '불러오는 중...'), list = h('div', 'gbl-list qb');
+  box.appendChild(top); box.appendChild(list);
+  if (wins.qboard) closeWin('qboard');
+  openWin('qboard', '질문 목록', box, 380, true, true);
+  if (!(CONFIG.guestbook || {}).api) { top.textContent = '아직 연결 전입니다. (미리보기)'; return; }
+  gbCall({ act: 'qboard' }).then(function (r) {
+    if (!r || !r.ok) { top.textContent = '불러오지 못했습니다.'; return; }
+    top.textContent = '모두 ' + r.rows.length + '개 · 글을 누르고 비밀번호를 넣으면 열려요';
+    if (!r.rows.length) list.appendChild(h('div', 'gbl-empty', '아직 질문이 없습니다.'));
+    r.rows.forEach(function (it, i) {
+      const row = h('button', 'qb-row'); row.type = 'button';
+      row.appendChild(h('span', 'qb-no', String(r.rows.length - i)));
+      const mid = h('span', 'qb-mid'); mid.appendChild(h('b', null, '질문!!!')); if (it.has) mid.appendChild(h('i', 'qb-done', '답변완료'));
+      mid.appendChild(h('small', null, it.nick + ' · ' + qFmt(it.t)));
+      row.appendChild(mid); row.appendChild(h('span', 'qb-lock', '잠김'));
+      row.addEventListener('click', function () { askQPass(it); });
+      list.appendChild(row);
+    });
+  }).catch(function () { top.textContent = '불러오지 못했습니다. 잠시 뒤에 다시.'; });
+}
+function askQPass(it) {
+  const box = h('div', 'pw'), right = h('div', 'pw-r');
+  right.appendChild(h('div', null, it.nick + ' 님의 글입니다. 비밀번호를 입력하세요.'));
+  const inp = h('input', 'pw-in'); inp.type = 'text'; inp.maxLength = 20; inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false; inp.setAttribute('data-lpignore', 'true'); inp.setAttribute('data-1p-ignore', 'true'); inp.name = 'memo-' + Date.now();
+  const msg = h('div', 'pw-msg'); right.appendChild(inp); right.appendChild(msg);
+  const btns = h('div', 'pw-btns'); const ok = h('button', 'xp-btn', '확인'), no = h('button', 'xp-btn', '취소'); ok.type = no.type = 'button';
+  btns.appendChild(ok); btns.appendChild(no); box.appendChild(right); box.appendChild(btns);
+  let busy = false;
+  function go() {
+    if (busy || !inp.value) return; busy = true; msg.textContent = '확인 중...';
+    const pw = inp.value;
+    gbCall({ act: 'qopen', id: it.id, qpw: pw }).then(function (r) {
+      busy = false;
+      if (!r || !r.ok) { inp.value = ''; msg.textContent = r && r.err === 'none' ? '지워진 글입니다.' : '비밀번호가 틀렸습니다.'; box.classList.remove('bad'); void box.offsetWidth; box.classList.add('bad'); return; }
+      closeWin('qpass'); openQView(it, r, pw);
+    }).catch(function () { busy = false; msg.textContent = '확인하지 못했습니다. 다시 시도해주세요.'; });
+  }
+  ok.addEventListener('click', go); no.addEventListener('click', function () { closeWin('qpass'); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); if (e.key === 'Escape') closeWin('qpass'); });
+  if (wins.qpass) closeWin('qpass');
+  openWin('qpass', '비밀번호 입력', box, 320, true, true);
+  wins.qpass.win.classList.add('asst-win');
+  setTimeout(function () { inp.focus(); }, 0);
+}
+function openQView(it, r, pw) {
+  const box = h('div', 'qv');
+  box.appendChild(h('div', 'qv-h', '질문!!!'));
+  box.appendChild(h('div', 'qv-meta', r.nick + ' · ' + qFmt(r.t)));
+  box.appendChild(h('div', 'qv-q', r.memo));
+  box.appendChild(h('div', 'qv-al', '물삐의 답변' + (r.ans && r.at ? ' · ' + qFmt(r.at) : '')));
+  if (r.admin) {
+    const ta = h('textarea', 'qv-ta'); ta.maxLength = 1000; ta.value = r.ans || ''; ta.placeholder = '답변을 적어주세요';
+    const st = h('div', 'qv-st'), row = h('div', 'qv-btns');
+    const sv = h('button', 'xp-btn', '답변 저장'), del = h('button', 'xp-btn', '글 삭제'); sv.type = del.type = 'button';
+    sv.addEventListener('click', function () { sv.disabled = true; st.textContent = '저장 중...';
+      gbCall({ act: 'qans', pw: pw, id: it.id, ans: ta.value.trim() }).then(function (x) { st.textContent = x && x.ok ? '저장되었습니다.' : '저장하지 못했습니다.'; }).catch(function () { st.textContent = '저장하지 못했습니다.'; }).then(function () { sv.disabled = false; }); });
+    del.addEventListener('click', function () {
+      if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '진짜 삭제'; setTimeout(function () { del.classList.remove('sure'); del.textContent = '글 삭제'; }, 3000); return; }
+      gbCall({ act: 'qdel', pw: pw, id: it.id }).then(function () { closeWin('qview'); openQBoard(); }).catch(function () { st.textContent = '지우지 못했습니다.'; }); });
+    row.appendChild(del); row.appendChild(sv); box.appendChild(ta); box.appendChild(st); box.appendChild(row);
+  } else {
+    box.appendChild(h('div', 'qv-a' + (r.ans ? '' : ' none'), r.ans || '아직 답변 전입니다. 조금만 기다려주세요.'));
+  }
+  if (wins.qview) closeWin('qview');
+  openWin('qview', '질문 - ' + r.nick, box, 400, true, true);
 }
 
 function openAssistant() {
