@@ -1196,6 +1196,15 @@
   .notice .page { background:#fff; margin:0; padding:16px 16px 18px; white-space:pre-wrap; text-align:center; line-height:1.85; font-size:13px; color:#000; box-shadow: inset 1px 1px 0 var(--sh), inset 2px 2px 0 var(--dk), inset -1px -1px 0 var(--hi), inset -2px -2px 0 var(--lt); }
   .notice .foot { display:flex; justify-content:center; padding:9px 0 8px; background:var(--face); }
   .notice .foot .xp-btn { min-width:84px; }
+
+  /* 업데이트 표시 + NEW! */
+  .notice .upd { text-align:left; border-bottom:1px dashed #808080; padding:0 0 9px; margin:0 0 11px; line-height:1.6; white-space:normal; }
+  .notice .upd b { display:block; font-weight:700; }
+  .notice .upd span { display:block; }
+  .icon { position:relative; }
+  .new-badge { position:absolute; top:-3px; right:6px; z-index:2; padding:1px 4px 2px; font-size:10px !important; line-height:1; font-weight:700; letter-spacing:.3px; color:#fff; background:#e8102e; border:1px solid #fff; box-shadow:1px 1px 0 #000; pointer-events:none; animation:newBlink .9s steps(1) infinite; }
+  @keyframes newBlink { 0%{ background:#e8102e; color:#fff; transform:scale(1); } 50%{ background:#ffe600; color:#e8102e; transform:scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .new-badge { animation:none; } }
 </style>
 </head>
 <body>
@@ -1283,7 +1292,6 @@ const CONFIG = {
     "이해인": "완벽한 남자가 무너져 제 목숨까지 내어주는 이유가 정말 사소한거였으면 좋겠다고 생각했다. 구원서사가 아니라 이해인은 가벼움으로 시작했다가 본인이 전혀 가볍지 않음을 자각하고 ㅈ댔다가 드러나야했으니까!! 그게 최종적으론 유저의 외모가 되었는데 초기에는 유저의 작은 특징(표정, 습관, 체향)을 유저가 직접 정할 수 있게 만드는 구조였다. 그 부분을 수정했다. 얼굴이어야 이해인의 덕력이 최고치로 올라왔다...",
     "재효": "누군가의 사극 요청이 있었다... 난 역사를 잘 몰랐고... 가상의 세계를 만들었고... 정상적인 사랑을 잘 몰랐고... 쓰레기를 만들었다....",
     "주재영": "카캡체를 다시 보던 어느날, 체리가 카드로 분신만들고 집 밖으로 나갔을때 도진오빠가 그걸 바로 알아채는게 소름끼칠만큼 짜릿했다. 근데 그게 너무 한순간의 장면이어서ㅠㅠㅠㅠ 아예 하나 만들어보자싶었다. 의심이 가득하지만 어쩔수없이 한집에 둬야하는 스릴러로 시작했다가 결국엔 동생을 포기하고 유저를 사랑하게 되는지도 흥미로웠고 결국 겉모습은 동생이라 이게 동생인지 남인지 구분하는 인지부조화가 재미있었다. 폐기설정이 아니라 너무 망해서 나만 먹는캐라 그냥 한줄평을 적어부러.",
-    "차욱": "얜 진짜 대난리였다. 윤묵->염라->차욱 순서로 제작을 했는데 염라가 4월공개, 그 후로 차욱을 제작할 수가 없었다. 이미 머릿속에 차욱이라는 존재가 완성이 됐는데 내가 프롬으로 얘를 살릴 수 있을지가 너무너무 무서웠따. 내 능력 밖의 캐릭터라고 생각했다. 결국 12월달에 차욱을 만들기 시작했다. 할 수 있다고 스스로 세뇌하며 ㅠㅋㅋㅋㅋ 이 매력을 최대한 끌어올리자고 하루를 아예 통으로 차욱에게 쏟아부었따. 버린설정은 없었고 왼 손에 나무십자가, 오른손엔 불교염주였는데 왼손 오른손 물건들을 자꾸 헷갈려서 내 지능을 의심하게 됐었음. 다 만들고 플레이를 진행했을 때, 고해실에서 페소 입에 십자가를 물리는걸보고 됐다고 확신했다!!!!!1\nps. 난 여태까지 ai챗을 하면서 전생이 이렇게까지 캐릭터와 잘 어울리면서 초강렬하고 섹시하고 미친새끼인 캐릭터를 본 적이 없었다. 으쓲.",
     "최경": "초기설정-> 개초딩 붙잡고 개과천선시켜야댐. 결과물-> 얘한테 55431대 맞음. 유저노트에 사실 최경은 유저를..이러케 저러케 생각하며... 라고 적어놔도 진짜 지침때무네 그거 자체가 막힌애처럼 유노가 안먹히고 날 계속 때리길래 지침을 좀 완화시켰다 ㅠㅠ",
     "주현기": "사실 내가 얘 만들때 먼 정신머리였는지 모르겠다. 우연히 본 책 한소절에 꽂혀서 현기가 그런 사랑을 했던 남자였으면 좋겠다고 생각했다. 내캐내먹 이였어서 유저 사망을 자살로 박아놨는데 다른걸로 변경해도 잘 굴러갔다. 얘한텐 중요한건 사인이 아니라 연인이 죽었음에도 살아가는 현실이 제일 중요했나보다.",
     "최지수": "맹세코 이렇게 개새끼로 만들고자 하는 생각은 없었다 ㄹㅇ 짜다보니 설정이 쌓여 내 생각보다 더 어른스럽고 더 배타적이고 조까튼 놈이 탄생했다. 마음에 들었다. 버린 설정은 없었다.",
@@ -1353,7 +1361,6 @@ const CONFIG = {
         { name: "금순동", tag: "??세ㅣ고양이", intro: "", img: "c_f4a55dec_945b4f.webp", pos: "50% 5%", link: "" },
         { name: "현결", tag: "", intro: "", img: "c_48e38683_78da05.webp", pos: "", link: "" },
         { name: "윤묵", tag: "", intro: "", img: "c_2ac1447f_efa8e8.webp", pos: "", link: "" },
-        { name: "차욱", tag: "", intro: "", img: "c_f217a8eb_92176c.webp", pos: "", link: "" },
         { name: "이재경", tag: "", intro: "", img: "c_ecbe7711_2174b0.webp", pos: "", link: "" },
         { name: "박명도", tag: "", intro: "", img: "c_bb9bb71a_56cf22.webp", pos: "50% 15%", link: "" },
         { name: "사백", tag: "", intro: "", img: "c_823cf886_a5efc1.webp", pos: "50% 15%", link: "" },
@@ -2951,7 +2958,11 @@ function openNotice() {
   const box = h('div', 'notepad notice');
   const menu = h('div', 'menu');
   ['파일(F)', '편집(E)', '도움말(H)'].forEach(function (m) { menu.appendChild(h('span', 'gb-off', m)); });
-  const page = h('div', 'page', CONFIG.notice);
+  const page = h('div', 'page');
+  const U = CONFIG.update || {};
+  if (U.v) { const up = h('div', 'upd'); up.appendChild(h('b', null, 'v' + U.v + ' 업데이트  ' + (U.date || '')));
+    (U.notes || []).forEach(function (n) { up.appendChild(h('span', null, '-' + n)); }); page.appendChild(up); }
+  page.appendChild(document.createTextNode(CONFIG.notice));
   const foot = h('div', 'foot');
   const x = h('button', 'xp-btn', '닫기'); x.type = 'button';
   x.addEventListener('click', function () { closeWin('notice'); });
@@ -2960,6 +2971,13 @@ function openNotice() {
   openWin('notice', '안내장 - 메모장', box, 360, false, true);
 }
 CONFIG.notice = "※안내장※\n입장을 환영합니다!\n도우미를 누르시면 다양한 기능이 들어있으며\n옆에 머리를 흔드는 마네킹을 누르시면\n저의 플리를 직접 들어보실 수 있습니다!\n(스포티파이 연결 가능)\n\n휴지통에서 꼭 폐기된 설정들을 만나보세요!";
+/* 업데이트 기록: 올릴 때마다 v를 0.1씩 올리고 날짜·내용을 바꿈. newIn에 적힌 바탕화면 아이콘에 NEW!가 반짝임 */
+CONFIG.update = { v: '1.0', date: '26.12.09', notes: ['캐릭터 사진+폐기설정 추가 업로드', '질문 게시판 추가'], newIn: ['캐릭터', '휴지통'] };
+(function () {
+  const want = (CONFIG.update || {}).newIn || [];
+  iconsEl.querySelectorAll('.icon').forEach(function (ic) { const lb = ic.querySelector('.label');
+    if (lb && want.indexOf(lb.textContent) >= 0) ic.appendChild(h('span', 'new-badge', 'NEW!')); });
+})();
 setTimeout(openNotice, 350);
 
 /* 맨 위 전광판 */
