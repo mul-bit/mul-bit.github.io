@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>물삐</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500&family=Noto+Sans+Yi&family=Noto+Sans+Symbols+2&family=Noto+Sans+Math&display=swap">
 <style>
   :root {
     --ink: #1b2a4a;
@@ -1117,6 +1118,10 @@
   .trash-row, .trash-msg { font-size:13.5px !important; } .trash-row { padding:4px 8px !important; }
   .fbar .fb-t { font-size:13px !important; color:#111 !important; }
   @media (max-width:560px) { .hw-page, .tnote { font-size:14px !important; } }
+
+  /* 카오모지용: 특수문자 들어있는 글꼴을 웹에서 받아와 맨 앞에 둠 (한글은 뒤 글꼴이 맡음) */
+  .hw-page, .hw-page *, .tnote, .tnote * {
+    font-family: "Noto Sans", "Noto Sans Yi", "Noto Sans Symbols 2", "Noto Sans Math", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Segoe UI Symbol", sans-serif !important; }
 </style>
 </head>
 <body>
@@ -1244,7 +1249,7 @@ const CONFIG = {
   doc: {
     label: "글",              // 바탕화면 아이콘 이름
     title: "빈문서 1",        // 창 제목
-    text: "안녕하새요 물삐입니다! \n여기까지 들어와주셔서 정말 감사합니다 ( ˘̴͈́ ꒵ ˘̴͈̀人)\n휴지통에는 캐릭터의 초기설정이 들어있으며....\n저의 고뇌들이 담겨있습니다...!\n\n홈페이지는 항상 업데이트가 계속 이루어집니다!!\n대체적인 공지는 포스타입에 쓰겠지만\n캐릭터 설정 업데이트는 계속 여기서 이루어집니다!\n\n저희집 애들을 예뻐해주신것보다 \n더 여러분들을 사랑하겠습니당 (✌ -͈᷅‎ ⌄ -͈᷄)"   // 종이에 들어갈 내용 (줄바꿈은 \n)
+    text: "안녕하새요 물삐입니다! \n여기까지 들어와주셔서 정말 감사합니다 ( ˘̴͈́ ꒵ ˘̴͈̀人)\n휴지통에는 캐릭터의 초기설정이 들어있으며....\n저의 고뇌들이 담겨있습니다...!\n\n홈페이지는 항상 업데이트가 계속 이루어집니다!!\n대체적인 공지는 포스타입에 쓰겠지만\n캐릭터 설정 업데이트는 계속 여기서 이루어집니다!\n\n저희집 애들을 예뻐해주신것보다 \n제가 더 여러분들을 사랑하겠습니당 (✌ -͈᷅‎ ⌄ -͈᷄)"   // 종이에 들어갈 내용 (줄바꿈은 \n)
   },
   playlistName: "물빛 플레이리스트",
   songs: [
