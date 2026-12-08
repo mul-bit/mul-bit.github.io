@@ -1067,6 +1067,29 @@
   @keyframes pxspl-r { 0%,55% { translate:0 0; opacity:0; } 56% { translate:0 0; opacity:1; } 85% { translate:4px -5px; opacity:1; } 100% { translate:6px -3px; opacity:0; } }
   #bustIc .px-sweat { animation: pxsweat2 2.4s steps(8) infinite !important; }
   @keyframes pxsweat2 { 0% { translate:0 0; opacity:0; } 10% { opacity:1; } 80% { opacity:1; } 100% { translate:0 13px; opacity:0; } }
+
+  /* 휴지통 · 종료 · 비둘기 */
+  .trash { display:flex; flex-direction:column; gap:6px; }
+  .trash-list { background:#fff; border:2px inset #c0c0c0; height:170px; overflow-y:auto; }
+  .trash-row { display:flex; justify-content:space-between; gap:8px; padding:3px 6px; cursor:pointer; font-size:12px; color:#000; }
+  .trash-row .ts { color:#666; flex:none; } .trash-row.on { background:#0a246a; color:#fff; } .trash-row.on .ts { color:#cfd8ff; }
+  .trash-msg { font-size:12px; color:#000; min-height:16px; }
+  .trash .btns { display:flex; justify-content:flex-end; }
+  #menu .foot { display:flex; align-items:center; justify-content:space-between; }
+  .shut-btn { font:inherit; font-size:11px; padding:1px 10px; border:1px solid #fff; border-right-color:#404040; border-bottom-color:#404040; background:#d4d0c8; color:#000; cursor:pointer; }
+  .shut-btn:active { border-color:#404040 #fff #fff #404040; }
+  #shut { position:fixed; inset:0; z-index:99999; background:#000; display:flex; align-items:center; justify-content:center; padding:20px; animation: shutin .5s ease-out; }
+  #shut .st { color:#f2a23a; font-size:18px; text-align:center; line-height:1.6; } #shut.ok { cursor:pointer; }
+  @keyframes shutin { from { opacity:0; } to { opacity:1; } }
+  #fly { position:absolute; display:none; width:48px; height:41px; padding:0; margin:0; border:none; background:none; cursor:pointer; z-index:2; -webkit-tap-highlight-color:transparent; filter: drop-shadow(0 3px 2px rgba(0,30,80,.3)); }
+  #fly svg { width:100%; height:100%; display:block; } #fly.rtl svg { transform: scaleX(-1); }
+  #fly .w1 { animation: flap .36s steps(1) infinite; } #fly .w2 { animation: flap .36s steps(1) infinite reverse; }
+  @keyframes flap { 0%,49% { opacity:1; } 50%,100% { opacity:0; } }
+  .feather { position:absolute; width:4px; height:8px; background:#fff; box-shadow: 2px 2px 0 #c9d2dc; z-index:2; pointer-events:none; animation: featherfall 2s steps(14) forwards; }
+  .feather.g { background:#aab4c0; box-shadow: 2px 2px 0 #6f7a88; }
+  @keyframes featherfall { 0% { transform: translate(0,0) rotate(0); opacity:1; } 100% { transform: translate(var(--dx,0), 150px) rotate(200deg); opacity:0; } }
+  .fly-say { position:absolute; z-index:2; pointer-events:none; background:#fff; color:#000; border:1px solid #000; font-size:11px; padding:0 5px; line-height:15px; }
+  @media (prefers-reduced-motion: reduce) { #fly { display:none !important; } }
 </style>
 </head>
 <body>
@@ -1099,6 +1122,14 @@ const CONFIG = {
   shortcuts: [
     { name: "포스타입", url: "https://www.postype.com/@mulbit?utm_source=link&utm_medium=social&utm_content=if_sh_wl&utm_campaign=channel" }
   ],
+  trash: [
+    { name: "새 폴더 (3)", size: "0KB", say: "열어봤자 아무것도 없습니다." },
+    { name: "진짜최종_수정본_final2.txt", size: "4KB", say: "최종이 아니었습니다." },
+    { name: "새벽 4시에 쓴 설정.txt", size: "12KB", say: "복원할 수 없습니다. 이미 흑역사입니다." },
+    { name: "폐기된 캐릭터들.zip", size: "666MB", say: "편히 쉬게 두세요." },
+    { name: "내일부터 일찍 자기.hwp", size: "1KB", say: "한 번도 실행된 적 없는 파일입니다." }
+  ],
+  fortunes: ["오늘은 되는 날이야. 일단 질러.", "가만히 있어. 그게 제일 잘하는 거야.", "밥은 먹고 다녀. 운세는 그 다음이야.", "오늘 연락 오는 사람 조심해.", "지갑 조심해. 특히 새벽에.", "생각보다 잘하고 있어. 진짜로.", "오늘은 일찍 자. 내일의 네가 고마워할 거야.", "기다리던 소식이 와. 근데 좀 늦어.", "하기 싫은 거 먼저 해. 그럼 하루가 편해.", "오늘은 네가 주인공이야. 조연은 꺼지라 그래.", "물 좀 마셔. 커피 말고.", "미뤄둔 거 오늘 하면 대박 나."],
   folders: [
     {
       name: "캐릭터",
@@ -2123,6 +2154,9 @@ function openAssistant() {
         lastLunch = pickOne(CONFIG.lunch, lastLunch); say(lastLunch ? '오늘은 ' + lastLunch + '!' : '메뉴가 없어요.'); } },
     { name: '노래들을레?', hint: '내 플리에서 한 곡 골라드림', label: '다른 곡', run: function () {
         lastSong = pickOne(CONFIG.songs || [], lastSong); say(lastSong ? '♪ ' + lastSong.title + (lastSong.artist ? ' - ' + lastSong.artist : '') : '플리가 비었어요.'); } },
+    { name: '오늘의운세', hint: '캐릭터가 한마디 해드림', label: '뽑기', run: function () {
+        const cs = (CONFIG.folders[0] || { chars: [] }).chars, c = pickOne(cs, lastChar); lastChar = c;
+        const f = pickOne(CONFIG.fortunes || [], null); say(c && f ? c.name.replace(/\s*\(.*?\)/, '') + ': "' + f + '"' : '오늘은 운세가 없어요.'); } },
     { name: '이제뭐하지', hint: '...', run: openNothing },
     { name: '질문주세요.', hint: '궁금한 거 남겨주세요', run: openQna },
     { name: '감사합니다.', hint: '빵빠레 울려드림?', label: '빵빠레', run: function () { say('감사합니다!!!'); fanfare(); } }
@@ -2516,6 +2550,71 @@ buildGacha();
   })();
   bi.appendChild(accBody); bi.appendChild(accHead); desk.appendChild(bi);
   bi.addEventListener('click', function () { if (wins.playlist) { closeWin('playlist'); } else { openPlaylist(); bi.classList.add('open'); } });
+})();
+
+/* ===== 추가: 휴지통 · 시작메뉴 · 종료 · 날아가는 비둘기 ===== */
+const TRASH_SVG = '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="6" y="1" width="4" height="1" fill="#555"/><rect x="3" y="2" width="10" height="2" fill="#9aa3ad"/><rect x="3" y="2" width="10" height="1" fill="#d5dbe1"/><rect x="4" y="4" width="8" height="11" fill="#c3cad1"/><rect x="4" y="4" width="1" height="11" fill="#e9edf0"/><rect x="11" y="4" width="1" height="11" fill="#7c858f"/><rect x="4" y="14" width="8" height="1" fill="#7c858f"/><rect x="6" y="6" width="1" height="7" fill="#7c858f"/><rect x="9" y="6" width="1" height="7" fill="#7c858f"/><rect x="5" y="3" width="3" height="2" fill="#fff"/><rect x="8" y="2" width="2" height="3" fill="#f3e9b8"/></svg>';
+function openTrash() {
+  const T = CONFIG.trash || [];
+  const box = h('div', 'trash');
+  const msg = h('div', 'trash-msg', T.length ? '항목 ' + T.length + '개 · 눌러서 복원해보세요' : '휴지통이 비었어요.');
+  const list = h('div', 'trash-list');
+  T.forEach(function (it) {
+    const row = h('div', 'trash-row'); row.appendChild(h('span', 'tn', it.name)); row.appendChild(h('span', 'ts', it.size || ''));
+    row.addEventListener('click', function () { list.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); }); row.classList.add('on'); msg.textContent = it.say || '복원할 수 없습니다. 이미 흑역사입니다.'; });
+    list.appendChild(row);
+  });
+  const btns = h('div', 'btns'); const emp = h('button', 'xp-btn', '휴지통 비우기'); emp.type = 'button';
+  emp.addEventListener('click', function () { msg.textContent = '비워지지 않습니다. 흑역사는 영원합니다.'; });
+  btns.appendChild(emp);
+  box.appendChild(list); box.appendChild(msg); box.appendChild(btns);
+  openWin('trash', '휴지통', box, 340, true);
+}
+(function () {
+  const ic = h('div', 'icon'); ic.innerHTML = TRASH_SVG; ic.appendChild(h('div', 'label', '휴지통'));
+  bindOpen(ic, openTrash, function () { selectOnly(iconsEl, ic); });
+  iconsEl.appendChild(ic);
+})();
+addItem(mL, TRASH_SVG, '휴지통', '흑역사 보관함', openTrash);
+addItem(mR, '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="6" y="2" width="7" height="2" fill="#222"/><rect x="6" y="2" width="1" height="9" fill="#222"/><rect x="12" y="2" width="1" height="8" fill="#222"/><rect x="3" y="10" width="4" height="3" fill="#222"/><rect x="9" y="9" width="4" height="3" fill="#222"/></svg>', '노래들을레?', '플레이리스트', function () { if (!wins.playlist) openPlaylist(); });
+addItem(mR, '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="1" width="2" height="14" fill="#f2c230"/><rect x="1" y="7" width="14" height="2" fill="#f2c230"/><rect x="5" y="5" width="6" height="6" fill="#ffe680"/><rect x="7" y="7" width="2" height="2" fill="#fff"/></svg>', '오늘의 운세', '도우미한테 물어보기', function () { openAssistant(); const li = Array.prototype.filter.call(document.querySelectorAll('.asst .li'), function (n) { return n.textContent === '오늘의운세'; })[0]; if (li) { li.click(); li.click(); } });
+(function () {
+  const foot = document.querySelector('#menu .foot'); if (!foot) return;
+  const off = h('button', 'shut-btn', '종료'); off.type = 'button';
+  off.addEventListener('click', function (e) { e.stopPropagation(); closeMenu(); shutdown(); });
+  foot.appendChild(off);
+})();
+function shutdown() {
+  if (document.getElementById('shut')) return;
+  try { PV_AUDIO.pause(); } catch (e) {}
+  const s = h('div'); s.id = 'shut'; const t = h('div', 'st', '물삐 홈피를 종료하는 중...'); s.appendChild(t); document.body.appendChild(s);
+  setTimeout(function () { t.textContent = '...안 꺼지는데요?'; }, 1600);
+  setTimeout(function () { t.textContent = '못 나갑니다. 아무 데나 눌러서 돌아가세요.'; s.classList.add('ok'); }, 3000);
+  s.addEventListener('click', function () { if (s.classList.contains('ok')) s.remove(); });
+}
+/* 가끔 화면 위를 가로지르는 픽셀 비둘기. 누르면 깃털 떨어짐 */
+(function () {
+  const R = function (a, f) { return a.map(function (r) { return '<rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" fill="' + f + '"/>'; }).join(''); };
+  const base = R([[0,6,3,2]], '#3a424d') + R([[2,5,8,3],[3,8,6,1]], '#8e9aa8') + R([[9,4,2,2]], '#6b4fa0') + R([[9,6,2,1]], '#3f8f7a') + R([[10,2,3,3]], '#5d6878') + R([[11,3,1,1]], '#f08a2a') + R([[13,3,1,1]], '#e8b04a');
+  const b = h('button'); b.id = 'fly'; b.type = 'button'; b.setAttribute('aria-label', '비둘기');
+  b.innerHTML = '<svg viewBox="0 0 14 12" shape-rendering="crispEdges">' + base + '<g class="w1">' + R([[4,1,4,4],[5,0,2,1],[3,2,1,2]], '#d3dae2') + R([[5,9,1,1],[7,9,1,1]], '#e07a8a') + '</g><g class="w2">' + R([[4,7,4,3],[5,10,2,1]], '#d3dae2') + '</g></svg>';
+  desk.appendChild(b);
+  let timer = null;
+  function go() {
+    const rtl = Math.random() < .5, w = desk.clientWidth, dur = Math.max(7, Math.min(14, w / 110));
+    b.style.top = Math.round(6 + Math.random() * Math.min(90, desk.clientHeight * .12)) + 'px';
+    b.classList.toggle('rtl', rtl); b.style.transition = 'none'; b.style.left = (rtl ? w + 10 : -60) + 'px'; b.style.display = 'block';
+    void b.offsetWidth; b.style.transition = 'left ' + dur + 's linear'; b.style.left = (rtl ? -60 : w + 10) + 'px';
+    clearTimeout(timer); timer = setTimeout(function () { b.style.display = 'none'; timer = setTimeout(go, 18000 + Math.random() * 24000); }, dur * 1000 + 200);
+  }
+  setTimeout(go, 5000);
+  b.addEventListener('click', function (e) {
+    e.stopPropagation(); const br = b.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+    const say = h('div', 'fly-say', '구구'); say.style.left = (br.left - dr.left + 8) + 'px'; say.style.top = (br.top - dr.top - 16) + 'px'; desk.appendChild(say); setTimeout(function () { say.remove(); }, 900);
+    for (let i = 0; i < 6; i++) { const f = h('i', 'feather'); f.style.left = (br.left - dr.left + 8 + Math.random() * 28) + 'px'; f.style.top = (br.top - dr.top + 14) + 'px';
+      f.style.setProperty('--dx', Math.round(Math.random() * 60 - 30) + 'px'); f.style.animationDuration = (1.6 + Math.random() * 1.2) + 's'; if (i % 2) f.classList.add('g');
+      desk.appendChild(f); setTimeout(function () { f.remove(); }, 3000); }
+  });
 })();
 </script>
 </body>
