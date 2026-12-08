@@ -1153,6 +1153,8 @@
     animation: lovein .5s cubic-bezier(.2,1.6,.4,1) forwards; transition: opacity .7s; }
   .love-msg.out { opacity:0; }
   @keyframes lovein { to { transform:translate(-50%,-50%) scale(1); } }
+
+  .pw-in { -webkit-text-security: disc; text-security: disc; letter-spacing:3px; }
 </style>
 </head>
 <body>
@@ -2153,7 +2155,7 @@ function askPass() {
   const ico = h('div', 'pw-ico', '🔒'.length ? '' : ''); ico.innerHTML = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="8" height="1" fill="#000"/><rect x="3" y="3" width="1" height="4" fill="#000"/><rect x="12" y="3" width="1" height="4" fill="#000"/><rect x="2" y="7" width="12" height="8" fill="#000"/><rect x="3" y="8" width="10" height="6" fill="#ffd21f"/><rect x="7" y="9" width="2" height="3" fill="#000"/></svg>';
   const right = h('div', 'pw-r');
   right.appendChild(h('div', null, '관리자 비밀번호를 입력하세요.'));
-  const inp = document.createElement('input'); inp.type = 'password'; inp.inputMode = 'numeric'; inp.maxLength = 20; inp.autocomplete = 'off'; inp.className = 'pw-in';
+  const inp = document.createElement('input'); /* 브라우저가 비번을 저장·자동완성하지 못하게: 일반 입력칸을 점으로만 가림 */ inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 20; inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('autocapitalize', 'off'); inp.spellcheck = false; inp.setAttribute('data-lpignore', 'true'); inp.setAttribute('data-1p-ignore', 'true'); inp.name = 'memo-' + Date.now(); inp.className = 'pw-in';
   right.appendChild(inp);
   const msg = h('div', 'pw-msg');
   right.appendChild(msg);
