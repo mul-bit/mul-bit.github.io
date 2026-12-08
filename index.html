@@ -1205,6 +1205,14 @@
   .new-badge { position:absolute; top:-3px; right:6px; z-index:2; padding:1px 4px 2px; font-size:10px !important; line-height:1; font-weight:700; letter-spacing:.3px; color:#fff; background:#e8102e; border:1px solid #fff; box-shadow:1px 1px 0 #000; pointer-events:none; animation:newBlink .9s steps(1) infinite; }
   @keyframes newBlink { 0%{ background:#e8102e; color:#fff; transform:scale(1); } 50%{ background:#ffe600; color:#e8102e; transform:scale(1.12); } }
   @media (prefers-reduced-motion: reduce) { .new-badge { animation:none; } }
+
+  /* NEW! 꼬리표 (폴더 안 파일·휴지통 줄·플리 줄·마네킹) */
+  .file { position:relative; }
+  .file .new-badge { top:0; right:2px; }
+  #bustIc .new-badge { top:-6px; right:-6px; }
+  .new-tag { display:inline-block; margin-right:5px; padding:0 3px 1px; font-size:10px !important; line-height:1.3; font-weight:700; color:#fff; background:#e8102e; vertical-align:1px; text-shadow:none !important; animation:newBlink .9s steps(1) infinite; }
+  @media (prefers-reduced-motion: reduce) { .new-tag { animation:none; } }
+  .trash-row .tn { flex:1; min-width:0; text-align:left; } .trash-row .new-tag, .wa-row .new-tag { flex:none; align-self:center; margin-right:0; }
 </style>
 </head>
 <body>
@@ -1591,10 +1599,12 @@ function openChar(folder, c, idx) {
 
 /* 폴더 */
 function openFolder(folder, fi) {
+  markSeen('f', folder.name);
   const files = h('div', 'files');
   if (!folder.chars || !folder.chars.length) files.appendChild(h('div', 'empty', '이 폴더는 비어 있습니다.'));
-  (folder.chars || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); }).forEach(function (c, i) {
+  (folder.chars || []).slice().sort(function (a, b) { return (isNew('c', b.name) - isNew('c', a.name)) || a.name.localeCompare(b.name, 'ko'); }).forEach(function (c, i) {
     const f = h('div', 'file');
+    if (isNew('c', c.name)) { f.appendChild(h('span', 'new-badge', 'NEW!')); f.addEventListener('click', function () { if (touchOnly) { markSeen('c', c.name); const nb = f.querySelector('.new-badge'); if (nb) nb.remove(); } }); f.addEventListener('dblclick', function () { markSeen('c', c.name); const nb = f.querySelector('.new-badge'); if (nb) nb.remove(); }); }
     const t = h('div', 'thumb'); t.appendChild(photo(c.img, c.name, c.pos));
     f.appendChild(t); f.appendChild(h('div', 'nm', c.name));
     bindOpen(f, function () { openChar(folder, c, i); }, function () { selectOnly(files, f); });
@@ -1717,7 +1727,8 @@ const PV_SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEA
 const PV_AUDIO = new Audio(); PV_AUDIO.preload = 'none';
 function openPlaylist() {
   if (wins.playlist) { focusWin('playlist'); return; }
-  const songs = CONFIG.songs || [];
+  const songs = (CONFIG.songs || []).slice().sort(function (a, b) { return isNew('s', b.title) - isNew('s', a.title); });
+  markSeen('f', '플리');
   const box = h('div', 'wa');
   const panel = h('div', 'wa-panel');
   const list = h('div', 'wa-list');
@@ -1737,7 +1748,7 @@ function openPlaylist() {
     cur = i;
     list.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); });
     const row = list.children[i]; if (row) { row.classList.add('on'); row.scrollIntoView({ block: 'nearest' }); }
-    const sg = songs[i]; lcdT.textContent = (i + 1) + '. ' + sg.title + (sg.artist ? ' - ' + sg.artist : '');
+    const sg = songs[i]; if (row && isNew('s', sg.title)) { markSeen('s', sg.title); const nt = row.querySelector('.new-tag'); if (nt) nt.remove(); } lcdT.textContent = (i + 1) + '. ' + sg.title + (sg.artist ? ' - ' + sg.artist : '');
     lcd.classList.toggle('long', lcdT.scrollWidth > lcd.clientWidth);
     knob.style.left = songs.length > 1 ? (i / (songs.length - 1) * 100) + '%' : '0';
   }
@@ -1781,6 +1792,7 @@ function openPlaylist() {
   function openSp() { const sg = songs[cur < 0 ? 0 : cur]; if (sg && sg.url) window.open(sg.url, '_blank', 'noopener'); }
   songs.forEach(function (sg, i) {
     const row = h('div', 'wa-row');
+    if (isNew('s', sg.title)) row.appendChild(h('span', 'new-tag', 'NEW!'));
     row.appendChild(h('span', 'wa-t', (i + 1) + '. ' + sg.title + (sg.artist ? ' - ' + sg.artist : '')));
     row.appendChild(h('span', 'wa-d', sg.time || ''));
     if (sg.url) { const lk = h('a', 'wa-lk', '↗'); lk.href = sg.url; lk.target = '_blank'; lk.rel = 'noopener'; lk.title = '스포티파이에서 열기'; lk.setAttribute('aria-label', sg.title + ' 스포티파이에서 열기');
@@ -2847,12 +2859,16 @@ function openTrash() {
   const N = CONFIG.trashNotes || {};
   const T = (CONFIG.trash || []).concat(((CONFIG.folders[0] || {}).chars || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); }).map(function (c) {
     return { note: true, name: c.name + '_폐기설정.txt', size: N[c.name] ? Math.max(1, Math.round(N[c.name].length / 100)) + 'KB' : '0KB', say: N[c.name] || '아직 버린 설정이 없습니다.' }; }));
+  const tnm = function (it) { return it.note ? it.name.replace(/_폐기설정\.txt$/, '') : ''; };
+  T.sort(function (a, b) { return isNew('t', tnm(b)) - isNew('t', tnm(a)); });
+  markSeen('f', '휴지통');
   const box = h('div', 'trash');
   const msg = h('div', 'trash-msg', T.length ? '폐기 설정 보관함 · 항목 ' + T.length + '개' : '휴지통이 비었어요.');
   const list = h('div', 'trash-list');
   T.forEach(function (it) {
     const row = h('div', 'trash-row'); row.appendChild(h('span', 'tn', it.name)); row.appendChild(h('span', 'ts', it.size || ''));
-    row.addEventListener('click', function () { list.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); }); row.classList.add('on');
+    if (isNew('t', tnm(it))) row.insertBefore(h('span', 'new-tag', 'NEW!'), row.firstChild);
+    row.addEventListener('click', function () { if (it.note) { markSeen('t', tnm(it)); const nt = row.querySelector('.new-tag'); if (nt) nt.remove(); } list.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); }); row.classList.add('on');
       if (it.note) { /* 캐릭터 파일: 검은 바탕에 흰 글씨로 폐기 설정 */
         if (wins.tnote) closeWin('tnote');
         const nb = h('div', 'tnote', it.say); nb.appendChild(h('span', 'caret')); openWin('tnote', it.name, nb, 400, false, true);
@@ -2971,13 +2987,38 @@ function openNotice() {
   openWin('notice', '안내장 - 메모장', box, 360, false, true);
 }
 CONFIG.notice = "※안내장※\n입장을 환영합니다!\n도우미를 누르시면 다양한 기능이 들어있으며\n옆에 머리를 흔드는 마네킹을 누르시면\n저의 플리를 직접 들어보실 수 있습니다!\n(스포티파이 연결 가능)\n\n휴지통에서 꼭 폐기된 설정들을 만나보세요!";
-/* 업데이트 기록: 올릴 때마다 v를 0.1씩 올리고 날짜·내용을 바꿈. newIn에 적힌 바탕화면 아이콘에 NEW!가 반짝임 */
-CONFIG.update = { v: '1.0', date: '26.12.09', notes: ['캐릭터 사진+폐기설정 추가 업로드', '질문 게시판 추가'], newIn: ['캐릭터', '휴지통'] };
-(function () {
-  const want = (CONFIG.update || {}).newIn || [];
-  iconsEl.querySelectorAll('.icon').forEach(function (ic) { const lb = ic.querySelector('.label');
-    if (lb && want.indexOf(lb.textContent) >= 0) ic.appendChild(h('span', 'new-badge', 'NEW!')); });
-})();
+/* 업데이트 기록: 올릴 때마다 v를 0.1씩 올리고 날짜·내용을 바꿈.
+   newChars / newTrash / newSongs 에 이번에 새로 올린 이름을 적으면 NEW!가 반짝이고 맨 위로 올라옴 ('*' = 전부).
+   방문자가 확인하면(브라우저에 기억) NEW!가 사라지고 원래 자리로 돌아감 */
+CONFIG.update = { v: '1.0', date: '26.12.09', notes: ['캐릭터 사진+폐기설정 추가 업로드', '질문 게시판 추가'],
+  newChars: ['역신', '이재경', '현결', '이우겸', '윤묵', '염라', '여우림 (성인 ver)', '여우림', '여로', '재효', '오재희', '고원배'],
+  newTrash: ['*'], newSongs: [] };
+var SEEN_MAP = (function () { try { return JSON.parse(localStorage.getItem('mb_seen') || '{}') || {}; } catch (e) { return {}; } })();
+function newKey(kind, name) { return kind + ':' + name + '@' + ((CONFIG.update || {}).v || ''); }
+function isNew(kind, name) {
+  const U = CONFIG.update || {}; const L = kind === 'c' ? U.newChars : kind === 't' ? U.newTrash : kind === 's' ? U.newSongs : null;
+  if (!name || !L || !(L.indexOf('*') >= 0 || L.indexOf(name) >= 0)) return 0;
+  return SEEN_MAP[newKey(kind, name)] ? 0 : 1;
+}
+function markSeen(kind, name) {
+  const k = newKey(kind, name); if (SEEN_MAP[k]) return; SEEN_MAP[k] = 1;
+  try { localStorage.setItem('mb_seen', JSON.stringify(SEEN_MAP)); } catch (e) {}
+  if (kind === 'f') refreshNew();
+}
+function refreshNew() {
+  const U = CONFIG.update || {};
+  const hot = function (label) {
+    if (SEEN_MAP[newKey('f', label)]) return false;
+    if (label === '휴지통') return ((CONFIG.folders[0] || {}).chars || []).some(function (c) { return isNew('t', c.name); });
+    if (label === '플리') return (CONFIG.songs || []).some(function (sg) { return isNew('s', sg.title); });
+    const fd = CONFIG.folders.filter(function (f) { return f.name === label; })[0];
+    return !!fd && (fd.chars || []).some(function (c) { return isNew('c', c.name); });
+  };
+  const put = function (el, on) { if (!el) return; const b = el.querySelector(':scope > .new-badge'); if (on && !b) el.appendChild(h('span', 'new-badge', 'NEW!')); if (!on && b) b.remove(); };
+  iconsEl.querySelectorAll('.icon').forEach(function (ic) { const lb = ic.querySelector('.label'); if (lb) put(ic, hot(lb.textContent)); });
+  put(document.getElementById('bustIc'), hot('플리'));
+}
+refreshNew();
 setTimeout(openNotice, 350);
 
 /* 맨 위 전광판 */
