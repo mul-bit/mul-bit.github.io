@@ -1102,6 +1102,11 @@
 
   .tnote { background:#000; color:#fff; padding:16px 16px 20px; min-height:150px; max-height:56vh; overflow-y:auto; white-space:pre-wrap; word-break:keep-all; line-height:1.8; font-size:13px; }
   .win:has(> .body > .tnote) > .body { padding:0 !important; background:#000 !important; }
+
+  /* 글 끝에서 깜빡이는 커서 */
+  .caret { display:inline-block; width:2px; height:1.1em; margin-left:2px; vertical-align:text-bottom; background:currentColor; animation: caretblink 1s steps(1) infinite; }
+  .tnote .caret { width:.55em; height:1.05em; }
+  @keyframes caretblink { 0%,49% { opacity:1; } 50%,100% { opacity:0; } }
 </style>
 </head>
 <body>
@@ -1221,7 +1226,7 @@ const CONFIG = {
   doc: {
     label: "글",              // 바탕화면 아이콘 이름
     title: "빈문서 1",        // 창 제목
-    text: ""                  // 종이에 들어갈 내용 (줄바꿈은 \n)
+    text: "안녕하새요 물삐입니다! \n여기까지 들어와주셔서 정말 감사합니다 ( ˘̴͈́ ꒵ ˘̴͈̀人)\n휴지통에는 캐릭터의 초기설정이 들어있으며....\n저의 고뇌들이 담겨있습니다...!\n\n홈페이지는 항상 업데이트가 계속 이루어집니다!!\n대체적인 공지는 포스타입에 쓰겠지만\n캐릭터 설정 업데이트는 계속 여기서 이루어집니다!\n\n저희집 애들을 예뻐해주신것보다 \n더 여러분들을 사랑하겠습니당 (✌ -͈᷅‎ ⌄ -͈᷄)"   // 종이에 들어갈 내용 (줄바꿈은 \n)
   },
   playlistName: "물빛 플레이리스트",
   songs: [
@@ -2040,6 +2045,7 @@ function openDoc() {
   box.appendChild(h('div', 'hw-ruler'));
   const area = h('div', 'hw-area'), page = h('div', 'hw-page');
   page.appendChild(document.createTextNode(D.text || ''));
+  page.appendChild(h('span', 'caret')); /* 글 끝에서 깜빡이는 커서 */
   page.appendChild(h('span', 'hw-caret'));
   area.appendChild(page); box.appendChild(area);
   const st = h('div', 'hw-st');
@@ -2592,7 +2598,7 @@ function openTrash() {
     row.addEventListener('click', function () { list.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); }); row.classList.add('on');
       if (it.note) { /* 캐릭터 파일: 검은 바탕에 흰 글씨로 폐기 설정 */
         if (wins.tnote) closeWin('tnote');
-        const nb = h('div', 'tnote', it.say); openWin('tnote', it.name, nb, 400, false, true);
+        const nb = h('div', 'tnote', it.say); nb.appendChild(h('span', 'caret')); openWin('tnote', it.name, nb, 400, false, true);
         msg.textContent = it.name; return; }
       msg.textContent = it.say || '복원할 수 없습니다. 이미 흑역사입니다.'; });
     list.appendChild(row);
