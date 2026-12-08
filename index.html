@@ -1070,10 +1070,10 @@
 
   /* 휴지통 · 종료 · 비둘기 */
   .trash { display:flex; flex-direction:column; gap:6px; }
-  .trash-list { background:#fff; border:2px inset #c0c0c0; height:170px; overflow-y:auto; }
+  .trash-list { background:#fff; border:2px inset #c0c0c0; height:min(300px, 46vh); overflow-y:auto; }
   .trash-row { display:flex; justify-content:space-between; gap:8px; padding:3px 6px; cursor:pointer; font-size:12px; color:#000; }
   .trash-row .ts { color:#666; flex:none; } .trash-row.on { background:#0a246a; color:#fff; } .trash-row.on .ts { color:#cfd8ff; }
-  .trash-msg { font-size:12px; color:#000; min-height:16px; }
+  .trash-msg { font-size:12px; color:#000; min-height:16px; max-height:120px; overflow-y:auto; white-space:pre-wrap; line-height:1.5; }
   .trash .btns { display:flex; justify-content:flex-end; }
   #menu .foot { display:flex; align-items:center; justify-content:space-between; }
   .shut-btn { font:inherit; font-size:11px; padding:1px 10px; border:1px solid #fff; border-right-color:#404040; border-bottom-color:#404040; background:#d4d0c8; color:#000; cursor:pointer; }
@@ -1133,11 +1133,10 @@ const CONFIG = {
   ],
   trash: [
     { name: "새 폴더 (3)", size: "0KB", say: "열어봤자 아무것도 없습니다." },
-    { name: "진짜최종_수정본_final2.txt", size: "4KB", say: "최종이 아니었습니다." },
-    { name: "새벽 4시에 쓴 설정.txt", size: "12KB", say: "복원할 수 없습니다. 이미 흑역사입니다." },
-    { name: "폐기된 캐릭터들.zip", size: "666MB", say: "편히 쉬게 두세요." },
-    { name: "내일부터 일찍 자기.hwp", size: "1KB", say: "한 번도 실행된 적 없는 파일입니다." }
+    { name: "진짜최종_수정본_final2.txt", size: "4KB", say: "최종이 아니었습니다." }
   ],
+  /* 캐릭터별 폐기 설정: "이름": "내용" 으로 채우면 휴지통에서 눌렀을 때 뜸 */
+  trashNotes: {},
   fortunes: ["오늘은 되는 날이야. 일단 질러.", "가만히 있어. 그게 제일 잘하는 거야.", "밥은 먹고 다녀. 운세는 그 다음이야.", "오늘 연락 오는 사람 조심해.", "지갑 조심해. 특히 새벽에.", "생각보다 잘하고 있어. 진짜로.", "오늘은 일찍 자. 내일의 네가 고마워할 거야.", "기다리던 소식이 와. 근데 좀 늦어.", "하기 싫은 거 먼저 해. 그럼 하루가 편해.", "오늘은 네가 주인공이야. 조연은 꺼지라 그래.", "물 좀 마셔. 커피 말고.", "미뤄둔 거 오늘 하면 대박 나."],
   folders: [
     {
@@ -2577,9 +2576,11 @@ buildGacha();
 /* ===== 추가: 휴지통 · 시작메뉴 · 종료 · 날아가는 비둘기 ===== */
 const TRASH_SVG = '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="6" y="1" width="4" height="1" fill="#555"/><rect x="3" y="2" width="10" height="2" fill="#9aa3ad"/><rect x="3" y="2" width="10" height="1" fill="#d5dbe1"/><rect x="4" y="4" width="8" height="11" fill="#c3cad1"/><rect x="4" y="4" width="1" height="11" fill="#e9edf0"/><rect x="11" y="4" width="1" height="11" fill="#7c858f"/><rect x="4" y="14" width="8" height="1" fill="#7c858f"/><rect x="6" y="6" width="1" height="7" fill="#7c858f"/><rect x="9" y="6" width="1" height="7" fill="#7c858f"/><rect x="5" y="3" width="3" height="2" fill="#fff"/><rect x="8" y="2" width="2" height="3" fill="#f3e9b8"/></svg>';
 function openTrash() {
-  const T = CONFIG.trash || [];
+  const N = CONFIG.trashNotes || {};
+  const T = (CONFIG.trash || []).concat(((CONFIG.folders[0] || {}).chars || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); }).map(function (c) {
+    return { name: c.name + '_폐기설정.txt', size: N[c.name] ? Math.max(1, Math.round(N[c.name].length / 100)) + 'KB' : '0KB', say: N[c.name] || '아직 버린 설정이 없습니다.' }; }));
   const box = h('div', 'trash');
-  const msg = h('div', 'trash-msg', T.length ? '항목 ' + T.length + '개 · 눌러서 복원해보세요' : '휴지통이 비었어요.');
+  const msg = h('div', 'trash-msg', T.length ? '폐기 설정 보관함 · 항목 ' + T.length + '개' : '휴지통이 비었어요.');
   const list = h('div', 'trash-list');
   T.forEach(function (it) {
     const row = h('div', 'trash-row'); row.appendChild(h('span', 'tn', it.name)); row.appendChild(h('span', 'ts', it.size || ''));
