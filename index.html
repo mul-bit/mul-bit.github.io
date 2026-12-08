@@ -1136,6 +1136,17 @@
   .asst-win .asst .btns, .asst .btns { margin-top:12px !important; }
   @media (max-width:560px) { .asst-win .asst .lwrap, .asst .lwrap { height:196px !important; } .asst-win .asst .stage, .asst .stage { height:176px !important; } }
   @media (max-height:640px) { .asst-win .asst .lwrap, .asst .lwrap { height:112px !important; } .asst-win .asst .stage, .asst .stage { height:150px !important; } }
+
+  /* 방명록 목록(관리자) */
+  .gbl-top { font-size:12px; color:#000; padding:0 2px 6px; }
+  .gbl-list { background:#fff; border:2px inset #c0c0c0; height:min(360px, 52vh); overflow-y:auto; }
+  .gbl-row { padding:8px 10px; border-bottom:1px dotted #999; }
+  .gbl-hd { display:flex; align-items:center; gap:8px; font-size:12px; color:#000; } .gbl-hd span { color:#666; flex:1; }
+  .gbl-del { font:inherit; font-size:11px; padding:0 6px; height:18px; border:1px solid #fff; border-right-color:#404040; border-bottom-color:#404040; background:#d4d0c8; color:#000; cursor:pointer; }
+  .gbl-del.sure { background:#c00000; color:#fff; }
+  .gbl-memo, .gbl-hd b { font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif !important; -webkit-font-smoothing:antialiased !important; }
+  .gbl-memo { font-size:14px; line-height:1.6; color:#111; white-space:pre-wrap; word-break:break-word; margin-top:3px; }
+  .gbl-empty { padding:20px; text-align:center; color:#666; font-size:12px; }
 </style>
 </head>
 <body>
@@ -1313,6 +1324,7 @@ const CONFIG = {
     memoField: ""
   },
   guestbook: {
+    api: "https://script.google.com/macros/s/AKfycbxzhQ8oIljE9q-2gb5HHJRtxZncPmhxt_7AgLdbKPjKL3nBnpeYaHPWoUmx2jnpl1eTrg/exec",              // 방명록 저장소(구글 앱스 스크립트) 주소
     sheetUrl: "",         // 방명록 응답이 쌓이는 구글 시트 주소 (본인 계정만 열림)
     passHash: "ba581372aa3983872935ae6d4920efcdbe86237ec9fa278eea02c72266a829be",
     formUrl: "",          // 예: https://docs.google.com/forms/d/e/폼ID/formResponse
@@ -1372,7 +1384,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
   /* 창은 한 번에 하나만: 새 창을 열면 앞의 창은 닫힘.
      딸린 창(캐릭터←폴더, 비번·안내←방명록, 질문 등←도우미)은 부모를 남기고, 플리는 노래가 끊기지 않게 남김 */
   if (!wins[id]) {
-    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : null;
+    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : null;
     Object.keys(wins).forEach(function (k) {
       if (k === id || k === 'playlist') return;
       if (parent && k.indexOf(parent) === 0) return;
@@ -1501,7 +1513,7 @@ function openGuestbook() {
   const box = h('div', 'notepad');
   const menu = h('div', 'menu');
   ['파일(F)', '편집(E)', '도움말(H)'].forEach(function (m) {
-    if (m === '편집(E)') { const b = h('button', 'gb-edit', m); b.type = 'button'; b.addEventListener('click', askPass); menu.appendChild(b); }
+    if (m === '파일(F)') { const b = h('button', 'gb-edit', m); b.type = 'button'; b.addEventListener('click', askPass); menu.appendChild(b); }
     else menu.appendChild(h('span', 'gb-off', m));
   });
   const form = h('div', 'form');
@@ -1526,17 +1538,10 @@ function openGuestbook() {
     st.className = 'st';
     if (!text) { st.className = 'st err'; st.textContent = '메모를 먼저 적어주세요.'; return; }
     const g = CONFIG.guestbook || {};
-    if (!g.formUrl || !g.nickField || !g.memoField) {
-      st.className = 'st err';
-      st.textContent = '아직 방명록이 연결되지 않았습니다. (미리보기)';
-      return;
-    }
+    if (!g.api) { st.className = 'st err'; st.textContent = '아직 방명록이 연결되지 않았습니다. (미리보기)'; return; }
     sending = true; save.disabled = true; st.textContent = '저장 중...';
-    const body = new URLSearchParams();
-    body.set(g.nickField, nick.value.trim() || '이름 없는 방문자');
-    body.set(g.memoField, text);
-    fetch(g.formUrl, { method: 'POST', mode: 'no-cors', body: body })
-      .then(function () { memo.value = ''; cnt.textContent = '0 / 240'; st.textContent = '저장되었습니다. 고마워요!'; })
+    gbCall({ act: 'add', nick: nick.value.trim(), memo: text })
+      .then(function (r) { if (r && r.ok === false) throw new Error('x'); memo.value = ''; cnt.textContent = '0 / 240'; st.textContent = '저장되었습니다. 고마워요!'; })
       .catch(function () { st.className = 'st err'; st.textContent = '저장하지 못했습니다. 잠시 뒤에 다시 시도해주세요.'; })
       .then(function () { sending = false; save.disabled = false; });
   });
@@ -2105,6 +2110,37 @@ function sha256hex(t) {
     return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
   });
 }
+/* 방명록 저장소 호출 */
+function gbCall(data) {
+  const body = new URLSearchParams(); Object.keys(data).forEach(function (k) { body.set(k, data[k]); });
+  return fetch((CONFIG.guestbook || {}).api, { method: 'POST', body: body, redirect: 'follow' }).then(function (r) { return r.json(); });
+}
+/* 관리자: 쌓인 글 목록 */
+function openGbList(pw) {
+  const box = h('div', 'gbl'), top = h('div', 'gbl-top', '불러오는 중...'), list = h('div', 'gbl-list');
+  box.appendChild(top); box.appendChild(list);
+  if (wins.gblist) closeWin('gblist');
+  openWin('gblist', '방명록 - 목록', box, 400, true, true);
+  const fmt = function (t) { if (!t) return ''; const d = new Date(t), z = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '.' + z(d.getMonth() + 1) + '.' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+  function load() {
+    gbCall({ act: 'list', pw: pw }).then(function (r) {
+      if (!r || !r.ok) { top.textContent = '불러오지 못했습니다.'; return; }
+      list.innerHTML = ''; top.textContent = '모두 ' + r.rows.length + '개';
+      if (!r.rows.length) list.appendChild(h('div', 'gbl-empty', '아직 남긴 글이 없습니다.'));
+      r.rows.forEach(function (it) {
+        const row = h('div', 'gbl-row'), hd = h('div', 'gbl-hd');
+        hd.appendChild(h('b', null, it.nick)); hd.appendChild(h('span', null, fmt(it.t)));
+        const del = h('button', 'gbl-del', '삭제'); del.type = 'button';
+        del.addEventListener('click', function () {
+          if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '진짜 삭제'; setTimeout(function () { del.classList.remove('sure'); del.textContent = '삭제'; }, 3000); return; }
+          del.disabled = true; gbCall({ act: 'del', pw: pw, id: it.id }).then(load).catch(function () { top.textContent = '지우지 못했습니다.'; });
+        });
+        hd.appendChild(del); row.appendChild(hd); row.appendChild(h('div', 'gbl-memo', it.memo)); list.appendChild(row);
+      });
+    }).catch(function () { top.textContent = '불러오지 못했습니다. 잠시 뒤에 다시.'; });
+  }
+  load();
+}
 function askPass() {
   const box = h('div', 'pw');
   const row = h('div', 'pw-row');
@@ -2132,8 +2168,9 @@ function askPass() {
         if (tries >= 5) { ok.disabled = true; msg.textContent = '너무 많이 틀렸습니다. 잠시 후 다시.'; setTimeout(function () { ok.disabled = false; tries = 0; msg.textContent = ''; }, 30000); }
         return;
       }
-      closeWin('gbpass');
-      if (g.sheetUrl) window.open(g.sheetUrl, '_blank', 'noopener');
+      const pw = inp.value; closeWin('gbpass');
+      if (g.api) openGbList(pw);
+      else if (g.sheetUrl) window.open(g.sheetUrl, '_blank', 'noopener');
       else openWin('gbnone', '방명록 - 관리자', (function () { const d = h('div', 'pw'); d.appendChild(h('div', null, '비밀번호 확인 완료.')); d.appendChild(h('div', null, '아직 방명록 저장소(구글 시트)가 연결되지 않았습니다.')); return d; })(), 320, true);
     });
   }
