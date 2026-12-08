@@ -2991,8 +2991,7 @@ CONFIG.notice = "※안내장※\n입장을 환영합니다!\n도우미를 누�
    newChars / newTrash / newSongs 에 이번에 새로 올린 이름을 적으면 NEW!가 반짝이고 맨 위로 올라옴 ('*' = 전부).
    방문자가 확인하면(브라우저에 기억) NEW!가 사라지고 원래 자리로 돌아감 */
 CONFIG.update = { v: '1.0', date: '26.12.09', notes: ['캐릭터 사진+폐기설정 추가 업로드', '질문 게시판 추가'],
-  newChars: ['역신', '이재경', '현결', '이우겸', '윤묵', '염라', '여우림 (성인 ver)', '여우림', '여로', '재효', '오재희', '고원배'],
-  newTrash: ['*'], newSongs: [] };
+  newChars: ['차욱'], newTrash: ['차욱'], newSongs: [] };
 var SEEN_MAP = (function () { try { return JSON.parse(localStorage.getItem('mb_seen') || '{}') || {}; } catch (e) { return {}; } })();
 function newKey(kind, name) { return kind + ':' + name + '@' + ((CONFIG.update || {}).v || ''); }
 function isNew(kind, name) {
