@@ -1122,6 +1122,20 @@
   /* 카오모지용: 특수문자 들어있는 글꼴을 웹에서 받아와 맨 앞에 둠 (한글은 뒤 글꼴이 맡음) */
   .hw-page, .hw-page *, .tnote, .tnote * {
     font-family: "Noto Sans", "Noto Sans Yi", "Noto Sans Symbols 2", "Noto Sans Math", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Segoe UI Symbol", sans-serif !important; }
+
+  /* 도우미: 목차 위, 마법사 아래. 말풍선은 가로로 넓게, 두 줄까지 다 보임 */
+  .asst-win .asst .grid, .asst .grid { flex-direction:column !important; gap:10px !important; align-items:stretch !important; }
+  .asst-win .asst .left, .asst .left { flex:none !important; width:100% !important; }
+  .asst-win .asst .stage, .asst .stage { flex:none !important; min-height:0 !important; box-sizing:border-box !important; }
+  .asst-win .asst .grid, .asst .grid { height:auto !important; max-height:none !important; }
+  .asst-win .asst .lwrap, .asst .lwrap { height:190px !important; }
+  .asst-win .asst .stage, .asst .stage { width:100% !important; height:196px !important; margin-top:0 !important; }
+  .asst-win .asst .bub, .asst .bub { left:8px !important; right:8px !important; top:8px !important; min-height:44px !important; height:auto !important; display:flex !important; align-items:center; justify-content:center; padding:5px 10px !important; }
+  .asst .bub .bt { -webkit-line-clamp:2 !important; }
+  .asst-win .asst .apic, .asst .apic { top:66px !important; left:8px !important; right:8px !important; bottom:6px !important; }
+  .asst-win .asst .btns, .asst .btns { margin-top:12px !important; }
+  @media (max-width:560px) { .asst-win .asst .lwrap, .asst .lwrap { height:196px !important; } .asst-win .asst .stage, .asst .stage { height:176px !important; } }
+  @media (max-height:640px) { .asst-win .asst .lwrap, .asst .lwrap { height:112px !important; } .asst-win .asst .stage, .asst .stage { height:150px !important; } }
 </style>
 </head>
 <body>
