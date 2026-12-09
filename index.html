@@ -1280,7 +1280,7 @@
   #menu .head { background:var(--th,#000080) !important; color:var(--thf,#fff) !important; }
   .viewer .hashes span { background:var(--th,#000080) !important; color:var(--thf,#fff) !important; }
   .viewer .hashes-ed { color:var(--tht,#000080) !important; }
-  .dy, .dy * { font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif !important; letter-spacing:0 !important; }
+  .dy, .dy * { font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important; letter-spacing:0 !important; }
   .dy { padding:10px 10px 8px; font-size:13px; color:#000; }
   .dy-tabs { display:flex; padding-left:6px; position:relative; z-index:2; }
   .dy-tab { position:relative; padding:6px 13px; margin:4px 0 -1px -1px; border:1px solid #000; border-radius:6px 6px 0 0; background:#eceadb; font-size:13px !important; color:#000; cursor:pointer; }
@@ -1319,6 +1319,31 @@
   .dy-row .dy-t { flex:1; min-width:0; }
   .dy-read .dy-rd { font-size:13.5px !important; font-weight:700 !important; color:#000 !important; margin-bottom:8px !important; padding-bottom:6px; border-bottom:1px solid #ccc; white-space:normal; }
   .adm input.dy-ti { letter-spacing:0; }
+  /* 캐릭터 계획 탭 통달력 */
+  .dy-pane { max-height:calc(100vh - 190px); overflow-y:auto; }
+  .dy.plan .dy-ph { height:130px; margin-bottom:10px; }
+  .dy.plan .dy-lab { display:none; }
+  .dy-cal-hd { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:6px; }
+  .dy-cal-hd b { font-size:14px !important; min-width:104px; text-align:center; }
+  .dy-cal-hd .xp-btn { min-width:0; width:30px; padding:2px 0; }
+  .dy-cal-g { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); border-top:1px solid #000; border-left:1px solid #000; }
+  .dy-wk { text-align:center; font-size:11px !important; font-weight:700 !important; padding:3px 0; background:#eceadb; border-right:1px solid #000; border-bottom:1px solid #000; }
+  .dy-day { display:flex; flex-direction:column; align-items:stretch; gap:1px; min-height:44px; padding:2px 2px 3px; background:#fff; border:none; border-right:1px solid #000; border-bottom:1px solid #000; text-align:left; cursor:pointer; overflow:hidden; color:#000; }
+  .dy-day.off { background:#f3f1e6; cursor:default; }
+  .dy-dn { font-size:11px !important; line-height:1.2; }
+  .dy-wk.sun, .dy-day.sun .dy-dn { color:#d0103a; } .dy-wk.sat, .dy-day.sat .dy-dn { color:#1a3fd0; }
+  .dy-day.today .dy-dn { font-weight:700 !important; text-decoration:underline; }
+  .dy-day.on { box-shadow: inset 0 0 0 2px #000; }
+  .dy-ev { display:block; font-size:9.5px !important; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:clip; background:var(--th,#000080); color:var(--thf,#fff); padding:0 2px; }
+  .dy-ev.nw { background:#e0115f; color:#fff; } .dy-ev.pend { background:#fff3b0; color:#000; outline:1px dashed #000; outline-offset:-1px; }
+  .dy-more { font-size:9px !important; color:#555; line-height:1; }
+  .dy.plan .dy-read { white-space:normal; min-height:70px; }
+  .dy-pl { margin:2px 0 6px; } .dy-pl i { font-style:normal; font-size:11px !important; color:#a15c00; } .dy-pl.gone b { text-decoration:line-through; color:#999; }
+  .dy-plb { white-space:pre-wrap; color:#333; font-size:13px !important; }
+  .dy-x { margin-left:8px; font-size:11px !important; padding:0 6px; border:1px solid #000; background:#eceadb; cursor:pointer; color:#000; }
+  .dy-pst { min-height:15px; margin-top:5px; font-size:11.5px !important; color:#0a246a; text-align:right; }
+  .dy-pbt { display:flex; gap:6px; } .dy-pbt .xp-btn.dirty { background:#ffe45c !important; font-weight:700; }
+  @media (max-width:520px) { .dy-foot .xp-btn { padding-left:7px !important; padding-right:7px !important; min-width:0 !important; font-size:11.5px !important; } .dy-day { min-height:40px; } .dy.plan .dy-ph { height:100px; } }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -3399,26 +3424,102 @@ function openDyDel(post) {
   if (wins.dwrite) closeWin('dwrite');
   openWin('dwrite', '구구절절 - 지우기', box, 300, true, true);
 }
+/* 캐릭터 계획 탭은 통달력. 글 첫 줄이 "@2026-12-25"면 그 날짜 칸에 들어감. 추가는 달력에 먼저 얹고(저장 전), [계획저장]을 눌러야 서버로 감 */
+const PLAN_PEND = { add: [], del: {} }; let PLAN_YM = null, PLAN_DAY = null, PLAN_MSG = '';
+function kstYmd(t) { return new Date(t + 9 * 36e5).toISOString().slice(0, 10); }
+function planOf(r) { const m = /^@(\d{4}-\d{2}-\d{2})\n?([\s\S]*)$/.exec(r.text); return m ? { date: m[1], body: m[2] } : { date: kstYmd(r.t), body: r.text }; }
+/* [캐이름]셒 → [캐이름]🟢(세이프), [캐이름]언셒 → [캐이름]🔴(언세이프). 셉·언셉으로 쳐도 됨 */
+function planMark(t) { return t.replace(/(\])\s*언(?:셒|셉)/g, '$1🔴').replace(/(\])\s*(?:셒|셉)/g, '$1🟢').replace(/\s*언(?:셒|셉)$/, '🔴').replace(/\s*(?:셒|셉)$/, '🟢'); }
+function planDirty() { return PLAN_PEND.add.length + Object.keys(PLAN_PEND.del).length; }
+function openPlanAdd() {
+  const box = h('div', 'adm');
+  box.appendChild(h('label', null, '날짜'));
+  const di = document.createElement('input'); di.type = 'date'; di.className = 'dy-ti'; di.value = PLAN_DAY || kstYmd(Date.now()); box.appendChild(di);
+  box.appendChild(h('label', null, '계획  예) [차욱]셒  /  [차욱]언셒'));
+  const ti = document.createElement('input'); ti.type = 'text'; ti.className = 'dy-ti'; ti.maxLength = 60; ti.placeholder = '[캐이름]셒'; ti.setAttribute('autocomplete', 'off'); ti.lang = 'ko'; box.appendChild(ti);
+  box.appendChild(h('label', null, '사유 (안 써도 됨)'));
+  const ta = document.createElement('textarea'); ta.rows = 4; ta.maxLength = 3000; ta.spellcheck = true; ta.lang = 'ko'; box.appendChild(ta);
+  box.appendChild(h('div', 'adm-msg', '셒은 🟢, 언셒은 🔴로 알아서 바뀜. 달력에 먼저 얹히고 [계획저장]을 눌러야 진짜 올라감.'));
+  const row = h('div', 'adm-row'), msg = h('div', 'adm-msg'), ok = h('button', 'xp-btn', '달력에 넣기'); ok.type = 'button'; row.appendChild(msg); row.appendChild(ok); box.appendChild(row);
+  function go() { const d = di.value, tt = planMark(ti.value.replace(/\s+/g, ' ').trim()), bd = ta.value.replace(/\s+$/, '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { msg.textContent = '날짜를 고르세요.'; return; } if (!tt) { msg.textContent = '계획이 비었습니다.'; return; }
+    PLAN_PEND.add.push({ date: d, body: tt + (bd.trim() ? '\n' + bd : ''), tmp: 'n' + Date.now() + Math.random().toString(36).slice(2, 6) });
+    PLAN_DAY = d; PLAN_YM = [Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1]; PLAN_MSG = '아직 저장 안 됨. [계획저장]을 누르세요.'; closeWin('dwrite'); if (wins.diary && dyDraw) dyDraw(); }
+  ok.addEventListener('click', go); ti.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  if (wins.dwrite) closeWin('dwrite');
+  openWin('dwrite', '구구절절 - 계획추가', box, 340, true, true); try { ti.focus(); } catch (e) {}
+}
+function planSave() {
+  if (!planDirty()) { PLAN_MSG = '저장할 게 없음.'; if (dyDraw) dyDraw(); return; }
+  const pw = DIARY_PW || ADMIN_PW || ''; const jobs = PLAN_PEND.add.map(function (a) { return { a: a, data: { act: 'dadd', pw: pw, tab: 'p', text: '@' + a.date + '\n' + a.body } }; })
+    .concat(Object.keys(PLAN_PEND.del).map(function (id) { return { id: id, data: { act: 'ddel', pw: pw, id: id } }; }));
+  let fail = 0; PLAN_MSG = '저장 중...'; if (dyDraw) dyDraw();
+  jobs.reduce(function (pr, j) { return pr.then(function () { return gbCall(j.data).then(function (r) {
+    if (r && (r.ok || r.err === 'none')) { if (j.a) { PLAN_PEND.add = PLAN_PEND.add.filter(function (x) { return x !== j.a; }); if (r.id) { DREAD[r.id] = 1; try { localStorage.setItem('mb_dread', JSON.stringify(DREAD)); } catch (e) {} } } else delete PLAN_PEND.del[j.id]; }
+    else { fail++; if (r && r.err === 'pw') DIARY_PW = null; } }).catch(function () { fail++; }); }); }, Promise.resolve())
+    .then(function () { PLAN_MSG = fail ? '저장 안 된 게 ' + fail + '개 있음. [계획저장]을 다시 누르세요.' : '저장됨.'; return loadDiary(); });
+}
 function openDiary() {
   if (wins.diary) { focusWin('diary'); return; }
   const D = CONFIG.diary, box = h('div', 'dy'), tabsEl = h('div', 'dy-tabs'), pane = h('div', 'dy-pane'), ph = h('div', 'dy-ph'), lab = h('div', 'dy-lab'),
-    mid = h('div', 'dy-mid'), list = h('div', 'dy-list'), side = h('div', 'dy-side'), read = h('div', 'dy-read'), foot = h('div', 'dy-foot'), hint = h('div', 'dy-hint', '');
+    mid = h('div', 'dy-mid'), list = h('div', 'dy-list'), side = h('div', 'dy-side'), cal = h('div', 'dy-cal'), read = h('div', 'dy-read'), pst = h('div', 'dy-pst'), foot = h('div', 'dy-foot'), hint = h('div', 'dy-hint', '');
   function cur() { return DIARY.filter(function (r) { return r.id === DIARY_SEL; })[0]; }
   function btn(t, fn) { const b = h('button', 'xp-btn', t); b.type = 'button'; b.addEventListener('click', fn); side.appendChild(b); }
   btn('글쓰기', function () { dyNeedPw(function () { openDyWrite(null); }); });
   btn('고치기', function () { const p = cur(); if (!p) { hint.textContent = '글부터 고르셈'; return; } dyNeedPw(function () { openDyWrite(p); }); });
   btn('지우기', function () { const p = cur(); if (!p) { hint.textContent = '글부터 고르셈'; return; } dyNeedPw(function () { openDyDel(p); }); });
   side.appendChild(hint);
+  const pbt = h('span', 'dy-pbt'), pa = h('button', 'xp-btn', '계획추가'), ps = h('button', 'xp-btn', '계획저장'); pa.type = ps.type = 'button'; pbt.appendChild(pa); pbt.appendChild(ps);
+  pa.addEventListener('click', function () { dyNeedPw(function () { if (dyDraw) dyDraw(); openPlanAdd(); }); });
+  ps.addEventListener('click', function () { dyNeedPw(planSave); });
+  function drawPlan() {
+    const now = kstYmd(Date.now()); if (!PLAN_YM) PLAN_YM = [Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 1];
+    const y = PLAN_YM[0], m = PLAN_YM[1], unlocked = !!(DIARY_PW || ADMIN_PW), by = {};
+    DIARY.filter(function (r) { return r.tab === 'p'; }).forEach(function (r) { const p = planOf(r); (by[p.date] = by[p.date] || []).push({ r: r, body: p.body, gone: !!PLAN_PEND.del[r.id] }); });
+    PLAN_PEND.add.forEach(function (a) { (by[a.date] = by[a.date] || []).push({ a: a, body: a.body, pend: true }); });
+    cal.textContent = '';
+    const hd = h('div', 'dy-cal-hd'), pv = h('button', 'xp-btn', '‹'), nx = h('button', 'xp-btn', '›'); pv.type = nx.type = 'button';
+    pv.addEventListener('click', function () { PLAN_YM = m ? [y, m - 1] : [y - 1, 11]; draw(); }); nx.addEventListener('click', function () { PLAN_YM = m < 11 ? [y, m + 1] : [y + 1, 0]; draw(); });
+    hd.appendChild(pv); hd.appendChild(h('b', null, y + '년 ' + (m + 1) + '월')); hd.appendChild(nx); cal.appendChild(hd);
+    const g = h('div', 'dy-cal-g'); ['일', '월', '화', '수', '목', '금', '토'].forEach(function (w, i) { g.appendChild(h('div', 'dy-wk' + (i === 0 ? ' sun' : i === 6 ? ' sat' : ''), w)); });
+    const first = new Date(Date.UTC(y, m, 1)).getUTCDay(), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    for (let i = 0; i < first; i++) g.appendChild(h('div', 'dy-day off'));
+    for (let d = 1; d <= days; d++) {
+      const key = y + '-' + (m < 9 ? '0' : '') + (m + 1) + '-' + (d < 10 ? '0' : '') + d, wd = (first + d - 1) % 7, its = (by[key] || []).filter(function (x) { return !x.gone; });
+      const c = h('button', 'dy-day' + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (key === now ? ' today' : '') + (key === PLAN_DAY ? ' on' : '') + (its.length ? ' has' : '')); c.type = 'button';
+      c.appendChild(h('span', 'dy-dn', String(d)));
+      its.slice(0, 2).forEach(function (x) { c.appendChild(h('span', 'dy-ev' + (x.pend ? ' pend' : '') + (x.r && dyNew(x.r) ? ' nw' : ''), x.body.split('\n')[0])); });
+      if (its.length > 2) c.appendChild(h('span', 'dy-more', '+' + (its.length - 2)));
+      c.addEventListener('click', function () { PLAN_DAY = key; let ch = false; (by[key] || []).forEach(function (x) { if (x.r && !DREAD[x.r.id]) { DREAD[x.r.id] = 1; ch = true; } });
+        if (ch) { try { localStorage.setItem('mb_dread', JSON.stringify(DREAD)); } catch (e) {} refreshNew(); } draw(); });
+      g.appendChild(c);
+    }
+    cal.appendChild(g);
+    const its = PLAN_DAY ? (by[PLAN_DAY] || []) : []; read.textContent = ''; read.classList.toggle('empty', !its.length);
+    if (PLAN_DAY) { const dd = new Date(PLAN_DAY + 'T00:00:00Z'); read.appendChild(h('span', 'dy-rd', PLAN_DAY.slice(2).replace(/-/g, '.') + ' (' + '일월화수목금토'.charAt(dd.getUTCDay()) + ')')); }
+    if (!its.length) read.appendChild(document.createTextNode(PLAN_DAY ? '이날은 계획 없음' : '날짜를 누르면 그날 계획이 여기에 펼쳐짐'));
+    its.forEach(function (x) { const it = h('div', 'dy-pl' + (x.gone ? ' gone' : '') + (x.pend ? ' pend' : '')), nl = x.body.indexOf('\n');
+      const t1 = h('b', null, nl < 0 ? x.body : x.body.slice(0, nl)); it.appendChild(t1);
+      if (x.pend) it.appendChild(h('i', null, ' (저장 전)')); if (x.gone) it.appendChild(h('i', null, ' (지울 예정)'));
+      if (unlocked || x.pend) { const xb = h('button', 'dy-x', x.gone ? '되살리기' : '지우기'); xb.type = 'button';
+        xb.addEventListener('click', function () { if (x.pend) PLAN_PEND.add = PLAN_PEND.add.filter(function (q) { return q !== x.a; }); else if (x.gone) delete PLAN_PEND.del[x.r.id]; else PLAN_PEND.del[x.r.id] = 1;
+          PLAN_MSG = planDirty() ? '아직 저장 안 됨. [계획저장]을 누르세요.' : ''; draw(); }); it.appendChild(xb); }
+      it.appendChild(h('div', 'dy-plb', '사유: ' + (nl >= 0 ? x.body.slice(nl + 1) : '없음')));
+      read.appendChild(it); });
+    pst.textContent = PLAN_MSG; ps.classList.toggle('dirty', planDirty() > 0);
+  }
   function draw() {
     hint.textContent = '비번 필요';
     tabsEl.textContent = '';
     D.tabs.forEach(function (t) { const b = h('button', 'dy-tab' + (t.k === DIARY_TAB ? ' on' : '')); b.type = 'button'; b.innerHTML = DY_HEART; b.firstChild.style.setProperty('--hc', t.heart); b.appendChild(h('span', null, t.name));
       if (t.k !== DIARY_TAB && DIARY.some(function (r) { return r.tab === t.k && dyNew(r); })) b.appendChild(h('span', 'dy-new', 'NEW!'));
       b.addEventListener('click', function () { if (DIARY_TAB === t.k) return; DIARY_TAB = t.k; DIARY_SEL = null; draw(); }); tabsEl.appendChild(b); });
-    const T = dyTab(DIARY_TAB), src = (D.img || {})[DIARY_TAB];
+    const T = dyTab(DIARY_TAB), src = (D.img || {})[DIARY_TAB], plan = DIARY_TAB === 'p';
     ph.textContent = ''; ph.style.display = src ? '' : 'none';
     if (src) { const im = h('img'); im.src = src; im.alt = ''; im.draggable = false; im.addEventListener('contextmenu', function (e) { e.preventDefault(); }); ph.appendChild(im); }
-    lab.textContent = T.name + ':';
+    box.classList.toggle('plan', plan); lab.textContent = T.name + ':';
+    mid.style.display = plan ? 'none' : ''; cal.style.display = plan ? '' : 'none'; pst.style.display = plan ? '' : 'none'; pbt.style.display = plan ? '' : 'none';
+    if (plan) { drawPlan(); return; }
     const rows = DIARY.filter(function (r) { return r.tab === DIARY_TAB; }).sort(function (a, b) { return b.t - a.t; });
     list.textContent = '';
     if (!rows.length) list.appendChild(h('div', 'dy-none', '아직 글이 없음'));
@@ -3441,9 +3542,9 @@ function openDiary() {
     r.addEventListener('click', function () { if (THEME !== t[1]) setTheme(t[1] || THEME); swMark(); sw.classList.remove('open'); }); swl.appendChild(r); });
   swb.addEventListener('click', function () { sw.classList.toggle('open'); }); swMark();
   sw.appendChild(swl); sw.appendChild(swb);
-  foot.appendChild(x); foot.appendChild(sw);
+  foot.appendChild(x); foot.appendChild(pbt); foot.appendChild(sw);
   mid.appendChild(list); mid.appendChild(side);
-  pane.appendChild(ph); pane.appendChild(lab); pane.appendChild(mid); pane.appendChild(read);
+  pane.appendChild(ph); pane.appendChild(lab); pane.appendChild(mid); pane.appendChild(cal); pane.appendChild(read); pane.appendChild(pst);
   box.appendChild(tabsEl); box.appendChild(pane); box.appendChild(foot);
   dyDraw = draw; draw();
   openWin('diary', D.title, box, 470, false, true);
