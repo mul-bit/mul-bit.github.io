@@ -1274,6 +1274,47 @@
   .viewer .tag-ed { display:flex; flex-wrap:wrap; align-items:center; gap:2px 0; }
   .viewer .tag-ed span { min-width:34px; padding:0 3px; }
   .viewer .tag-ed .tag-sep { font-style:normal; padding:0 3px; opacity:.7; }
+  /* ===== 구구절절(제작일기) + 색 바꾸기 ===== */
+  .win:not(.wa-win) .titlebar { background:var(--th,#000080) !important; color:var(--thf,#fff) !important; box-shadow:var(--thb, none); }
+  .win:not(.wa-win):not(.active) .titlebar { background:#808080 !important; color:#c0c0c0 !important; }
+  #menu .head { background:var(--th,#000080) !important; color:var(--thf,#fff) !important; }
+  .viewer .hashes span { background:var(--th,#000080) !important; color:var(--thf,#fff) !important; }
+  .viewer .hashes-ed { color:var(--tht,#000080) !important; }
+  .dy, .dy * { font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif !important; letter-spacing:0 !important; }
+  .dy { padding:10px 10px 8px; font-size:13px; color:#000; }
+  .dy-tabs { display:flex; padding-left:6px; position:relative; z-index:2; }
+  .dy-tab { position:relative; padding:6px 13px; margin:4px 0 -1px -1px; border:1px solid #000; border-radius:6px 6px 0 0; background:#eceadb; font-size:13px !important; color:#000; cursor:pointer; }
+  .dy-tab.on { padding:8px 15px 9px; margin-top:0; background:#fff; border-bottom-color:#fff; font-weight:700 !important; }
+  .dy-new { color:#e0115f; font-size:10px !important; font-weight:700 !important; margin-left:5px; animation:dyblink 1s steps(2) infinite; }
+  @keyframes dyblink { 50% { opacity:.25; } }
+  @media (prefers-reduced-motion: reduce) { .dy-new { animation:none; } }
+  .dy-pane { border:1px solid #000; background:#fff; padding:14px; }
+  .dy-ph { height:200px; border-radius:14px; border:1px solid #bbb; box-shadow:2px 3px 0 #ccc; overflow:hidden; margin-bottom:14px; background:#fff; display:flex; align-items:center; justify-content:center; }
+  .dy-ph img { width:100%; height:100%; object-fit:cover; -webkit-user-drag:none; user-select:none; -webkit-touch-callout:none; pointer-events:none; }
+  .dy-lab { font-weight:700 !important; margin-bottom:5px; }
+  .dy-mid { display:flex; gap:10px; }
+  .dy-list { flex:1; min-width:0; border:1px solid #000; height:136px; overflow-y:scroll; padding:3px; background:#fff; }
+  .dy-row { display:flex; align-items:center; gap:6px; padding:4px 5px; white-space:nowrap; cursor:pointer; overflow:hidden; }
+  .dy-row .dy-d { font-size:11px !important; opacity:.7; flex:none; }
+  .dy-row .dy-t { overflow:hidden; text-overflow:ellipsis; }
+  .dy-row.on { background:var(--th,#000080); color:var(--thf,#fff); }
+  .dy-row.on .dy-new { color:inherit; }
+  .dy-h { flex:none; width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; }
+  .dy-tab { display:flex; align-items:center; gap:5px; }
+  .dy-tab.on .dy-h { fill:var(--hc,#000); stroke:var(--hc,#000); }
+  .dy-none { color:#888; padding:8px; font-size:12px !important; }
+  .dy-side { width:84px; flex:none; display:flex; flex-direction:column; gap:6px; }
+  .dy-side .xp-btn { width:100%; }
+  .dy-side .dy-hint { font-size:10.5px !important; color:#777; text-align:center; }
+  .dy-read { white-space:pre-wrap; word-break:break-word; border:1px solid #000; margin-top:10px; padding:10px 12px; line-height:1.7; min-height:84px; max-height:230px; overflow-y:auto; font-size:13.5px !important; }
+  .dy-read .dy-rd { display:block; font-size:11px !important; color:#777; margin-bottom:4px; }
+  .dy-read.empty { color:#999; }
+  .dy-foot { display:flex; align-items:center; justify-content:space-between; padding-top:9px; }
+  .dy-sw { display:flex; gap:4px; }
+  .dy-sw button { width:13px; height:13px; padding:0; border:1px solid #000; cursor:pointer; }
+  .dy-sw button.on { outline:2px solid #000; outline-offset:1px; }
+  .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
+  @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
 </head>
 <body>
@@ -1563,7 +1604,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
   /* 창은 한 번에 하나만: 새 창을 열면 앞의 창은 닫힘.
      딸린 창(캐릭터←폴더, 비번·안내←방명록, 질문 등←도우미)은 부모를 남기고, 플리는 노래가 끊기지 않게 남김 */
   if (!wins[id]) {
-    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : null;
+    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : (id === 'dpass' || id === 'dwrite') ? 'diary' : null;
     Object.keys(wins).forEach(function (k) {
       if (k === id || k === 'playlist' || id === 'admq') return; /* 최종 저장 확인 창은 고치던 창을 닫지 않음 */
       if ((id === 'notice' || id === 'ulog') && (k === 'notice' || k === 'ulog')) return; /* 안내장과 업데이트 일지는 같이 떠 있음 */
@@ -3225,6 +3266,7 @@ function refreshNew() {
   const U = CONFIG.update || {};
   const hot = function (label) {
     if (SEEN_MAP[newKey('f', label)]) return false;
+    if (label === (CONFIG.diary || {}).title) { try { return diaryHot(); } catch (e) { return false; } }
     if (label === '휴지통') return ((CONFIG.folders[0] || {}).chars || []).some(function (c) { return isNew('t', c.name); });
     if (label === '플리') return (CONFIG.songs || []).some(function (sg) { return isNew('s', sg.title); });
     const fd = CONFIG.folders.filter(function (f) { return f.name === label; })[0];
@@ -3254,6 +3296,136 @@ setTimeout(function () { if (!hideToday('notice')) openNotice(); openUpdLog(); }
   bar.appendChild(inn); document.body.appendChild(bar);
   inn.style.animationDuration = Math.max(14, Math.round(n * (t.length * 13 + 120) / 55)) + 's';
 })();
+
+/* ===== 구구절절 (제작일기): 탭 3개, 글은 구글 시트 "일기"에 쌓임. 읽기는 누구나, 쓰기·고치기·지우기는 비번 ===== */
+CONFIG.diary = { title: '구구절절',
+  tabs: [ { k: 'p', name: '캐릭터 계획', nw: true, heart: '#000' }, { k: 'd', name: '캐릭터 덕질', nw: true, heart: '#000' }, { k: 'm', name: '나의 일기', nw: false, heart: '#e0115f' } ],
+  img: { p: '', d: 'd_d.webp', m: '' } };
+const DIARY_SVG = '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="14" fill="#000080"/><rect x="3" y="1" width="2" height="14" fill="#000"/><rect x="13" y="2" width="1" height="13" fill="#fff"/><rect x="5" y="15" width="9" height="1" fill="#888"/><rect x="7" y="5" width="2" height="1" fill="#fff"/><rect x="10" y="5" width="2" height="1" fill="#fff"/><rect x="6" y="6" width="7" height="2" fill="#fff"/><rect x="7" y="8" width="5" height="1" fill="#fff"/><rect x="8" y="9" width="3" height="1" fill="#fff"/><rect x="9" y="10" width="1" height="1" fill="#fff"/><rect x="10" y="12" width="2" height="4" fill="#e0115f"/></svg>';
+const DY_HEART = '<svg class="dy-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+let DIARY = []; try { DIARY = JSON.parse(localStorage.getItem('mb_diary') || '[]') || []; } catch (e) { DIARY = []; }
+let DREAD = {}; try { DREAD = JSON.parse(localStorage.getItem('mb_dread') || '{}') || {}; } catch (e) { DREAD = {}; }
+let DIARY_PW = null, DIARY_TAB = 'p', DIARY_SEL = null, dyDraw = null;
+function dyTab(k) { return CONFIG.diary.tabs.filter(function (t) { return t.k === k; })[0]; }
+/* NEW!: 계획·덕질 탭 글 중에 아직 안 눌러 본, 올라온 지 7일 안 된 글. 일기 탭은 안 뜸 */
+function dyNew(r) { const t = dyTab(r.tab); return !!t && t.nw && !DREAD[r.id] && Date.now() - r.t < 7 * 864e5; }
+function diaryHot() { return DIARY.some(dyNew); }
+function dyStamp(t) { const d = new Date(t + 9 * 36e5), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return String(d.getUTCFullYear()).slice(2) + '.' + p(d.getUTCMonth() + 1) + '.' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()); }
+function loadDiary() {
+  return gbCall({ act: 'dlist' }).then(function (r) {
+    if (r && r.ok && Array.isArray(r.rows)) { DIARY = r.rows; try { localStorage.setItem('mb_diary', JSON.stringify(DIARY)); } catch (e) {} }
+  }).catch(function () {}).then(function () { refreshNew(); if (wins.diary && dyDraw) dyDraw(); });
+}
+/* 색 바꾸기(숨은 기능): 누른 사람 화면만, 머무는 동안만. 같은 색을 또 누르면 원래 남색으로 */
+const THEMES = [['검정', '#000000'], ['흰색', '#ffffff'], ['연분홍', '#ffd1dc'], ['연보라', '#dccbff'], ['연그린', '#c9efcf'], ['연노랑', '#fff3b0']];
+let THEME = null;
+function setTheme(c) {
+  THEME = THEME === c ? null : c; const st = document.documentElement.style;
+  if (!THEME) { ['--th', '--thf', '--tht', '--thb'].forEach(function (k) { st.removeProperty(k); }); return; }
+  const n = parseInt(c.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255, light = lum > 0.6;
+  st.setProperty('--th', c); st.setProperty('--thf', light ? '#000' : '#fff'); st.setProperty('--tht', light ? '#000' : c);
+  if (light) st.setProperty('--thb', 'inset 0 0 0 1px #000'); else st.removeProperty('--thb');
+}
+function dyNeedPw(fn) {
+  if (DIARY_PW || ADMIN_PW) { fn(); return; }
+  const box = h('div', 'adm'); box.appendChild(h('div', null, '비밀번호를 입력하세요.'));
+  const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'pw-in'; inp.maxLength = 20; inp.setAttribute('autocomplete', 'off'); inp.name = 'd' + Math.random().toString(36).slice(2);
+  const row = h('div', 'adm-row'), msg = h('div', 'adm-msg'), ok = h('button', 'xp-btn', '확인'); ok.type = 'button'; row.appendChild(msg); row.appendChild(ok);
+  box.appendChild(inp); box.appendChild(row);
+  function go() { const pw = inp.value; if (!pw || ok.disabled) return; ok.disabled = true; msg.textContent = '확인 중...';
+    gbCall({ act: 'auth', pw: pw }).then(function (r) { if (!r || !r.ok) throw new Error('x'); DIARY_PW = pw; closeWin('dpass'); fn(); })
+      .catch(function () { msg.textContent = '비밀번호가 틀렸습니다.'; inp.value = ''; ok.disabled = false; }); }
+  ok.addEventListener('click', go); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  if (wins.dpass) closeWin('dpass');
+  openWin('dpass', '비밀번호', box, 280, true, true); try { inp.focus(); } catch (e) {}
+}
+function dySend(data, msg, btn) {
+  data.pw = DIARY_PW || ADMIN_PW || ''; btn.disabled = true; msg.textContent = '보내는 중...';
+  gbCall(data).then(function (r) {
+    if (r && r.ok) { closeWin('dwrite'); if (data.act === 'ddel') DIARY_SEL = null; else if (r.id) { DIARY_SEL = r.id; DREAD[r.id] = 1; try { localStorage.setItem('mb_dread', JSON.stringify(DREAD)); } catch (e) {} } loadDiary(); return; }
+    if (r && r.err === 'pw') DIARY_PW = null;
+    msg.textContent = r && r.err === 'pw' ? '비밀번호가 틀렸습니다. 창을 닫고 다시 누르세요.' : r && r.err === 'none' ? '이미 없는 글입니다.' : '안 됐습니다. 다시 눌러 보세요.'; btn.disabled = false;
+  }).catch(function () { msg.textContent = '연결이 안 됩니다. 다시 눌러 보세요.'; btn.disabled = false; });
+}
+function openDyWrite(post) {
+  const box = h('div', 'adm'); let tab = post ? post.tab : DIARY_TAB;
+  if (!post) { box.appendChild(h('label', null, '어디에 쓸까')); const pick = h('div', 'dy-pick');
+    CONFIG.diary.tabs.forEach(function (t) { const b = h('button', 'xp-btn' + (t.k === tab ? ' on' : ''), t.name); b.type = 'button';
+      b.addEventListener('click', function () { tab = t.k; Array.prototype.forEach.call(pick.children, function (x) { x.classList.toggle('on', x === b); }); }); pick.appendChild(b); });
+    box.appendChild(pick); }
+  box.appendChild(h('label', null, post ? '글 고치기 (' + dyTab(post.tab).name + ')' : '글'));
+  const ta = document.createElement('textarea'); ta.rows = 9; ta.maxLength = 6000; ta.value = post ? post.text : ''; ta.spellcheck = true; ta.lang = 'ko'; box.appendChild(ta);
+  box.appendChild(h('div', 'adm-msg', '첫 줄이 목록에 뜨는 제목. 날짜랑 시간은 알아서 붙음.'));
+  const row = h('div', 'adm-row'), msg = h('div', 'adm-msg'), ok = h('button', 'xp-btn', post ? '고치기' : '올리기'); ok.type = 'button'; row.appendChild(msg); row.appendChild(ok); box.appendChild(row);
+  ok.addEventListener('click', function () { const v = ta.value.replace(/\s+$/, ''); if (!v.trim()) { msg.textContent = '글이 비었습니다.'; return; }
+    dySend(post ? { act: 'dedit', id: post.id, text: v } : { act: 'dadd', tab: tab, text: v }, msg, ok); });
+  if (wins.dwrite) closeWin('dwrite');
+  openWin('dwrite', post ? '구구절절 - 고치기' : '구구절절 - 글쓰기', box, 380, true, true); try { ta.focus(); } catch (e) {}
+}
+function openDyDel(post) {
+  const box = h('div', 'adm'); box.appendChild(h('div', null, '이 글 지움? 지우면 못 살림.'));
+  box.appendChild(h('div', 'adm-msg', dyStamp(post.t) + '  ' + post.text.split('\n')[0].slice(0, 40)));
+  const row = h('div', 'adm-row'), msg = h('div', 'adm-msg'), no = h('button', 'xp-btn', 'ㄴㄴ'), ok = h('button', 'xp-btn', 'ㅇㅇ 지움'); no.type = ok.type = 'button';
+  row.appendChild(msg); row.appendChild(no); row.appendChild(ok); box.appendChild(row);
+  no.addEventListener('click', function () { closeWin('dwrite'); }); ok.addEventListener('click', function () { dySend({ act: 'ddel', id: post.id }, msg, ok); });
+  if (wins.dwrite) closeWin('dwrite');
+  openWin('dwrite', '구구절절 - 지우기', box, 300, true, true);
+}
+function openDiary() {
+  if (wins.diary) { focusWin('diary'); return; }
+  const D = CONFIG.diary, box = h('div', 'dy'), tabsEl = h('div', 'dy-tabs'), pane = h('div', 'dy-pane'), ph = h('div', 'dy-ph'), lab = h('div', 'dy-lab'),
+    mid = h('div', 'dy-mid'), list = h('div', 'dy-list'), side = h('div', 'dy-side'), read = h('div', 'dy-read'), foot = h('div', 'dy-foot'), hint = h('div', 'dy-hint', '');
+  function cur() { return DIARY.filter(function (r) { return r.id === DIARY_SEL; })[0]; }
+  function btn(t, fn) { const b = h('button', 'xp-btn', t); b.type = 'button'; b.addEventListener('click', fn); side.appendChild(b); }
+  btn('글쓰기', function () { dyNeedPw(function () { openDyWrite(null); }); });
+  btn('고치기', function () { const p = cur(); if (!p) { hint.textContent = '글부터 고르셈'; return; } dyNeedPw(function () { openDyWrite(p); }); });
+  btn('지우기', function () { const p = cur(); if (!p) { hint.textContent = '글부터 고르셈'; return; } dyNeedPw(function () { openDyDel(p); }); });
+  side.appendChild(hint);
+  function draw() {
+    hint.textContent = '비번 필요';
+    tabsEl.textContent = '';
+    D.tabs.forEach(function (t) { const b = h('button', 'dy-tab' + (t.k === DIARY_TAB ? ' on' : '')); b.type = 'button'; b.innerHTML = DY_HEART; b.firstChild.style.setProperty('--hc', t.heart); b.appendChild(h('span', null, t.name));
+      if (t.k !== DIARY_TAB && DIARY.some(function (r) { return r.tab === t.k && dyNew(r); })) b.appendChild(h('span', 'dy-new', 'NEW!'));
+      b.addEventListener('click', function () { if (DIARY_TAB === t.k) return; DIARY_TAB = t.k; DIARY_SEL = null; draw(); }); tabsEl.appendChild(b); });
+    const T = dyTab(DIARY_TAB), src = (D.img || {})[DIARY_TAB];
+    ph.textContent = ''; ph.style.display = src ? '' : 'none';
+    if (src) { const im = h('img'); im.src = src; im.alt = ''; im.draggable = false; im.addEventListener('contextmenu', function (e) { e.preventDefault(); }); ph.appendChild(im); }
+    lab.textContent = T.name + ':';
+    const rows = DIARY.filter(function (r) { return r.tab === DIARY_TAB; }).sort(function (a, b) { return b.t - a.t; });
+    list.textContent = '';
+    if (!rows.length) list.appendChild(h('div', 'dy-none', '아직 글이 없음'));
+    rows.forEach(function (r) {
+      const row = h('div', 'dy-row' + (r.id === DIARY_SEL ? ' on' : ''));
+      if (dyNew(r)) row.appendChild(h('span', 'dy-new', 'NEW!'));
+      row.appendChild(h('span', 'dy-d', dyStamp(r.t))); row.appendChild(h('span', 'dy-t', r.text.split('\n')[0]));
+      row.addEventListener('click', function () { DIARY_SEL = r.id; if (!DREAD[r.id]) { DREAD[r.id] = 1; try { localStorage.setItem('mb_dread', JSON.stringify(DREAD)); } catch (e) {} refreshNew(); } draw(); });
+      list.appendChild(row);
+    });
+    const p = cur(); read.textContent = ''; read.classList.toggle('empty', !p);
+    if (p && p.tab === DIARY_TAB) { read.appendChild(h('span', 'dy-rd', dyStamp(p.t))); read.appendChild(document.createTextNode(p.text)); }
+    else { read.classList.add('empty'); read.textContent = rows.length ? '글을 누르면 여기에 펼쳐짐' : ''; }
+  }
+  const x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('diary'); });
+  const sw = h('div', 'dy-sw');
+  THEMES.forEach(function (t) { const b = h('button'); b.type = 'button'; b.style.background = t[1]; b.setAttribute('aria-label', t[0]); if (THEME === t[1]) b.classList.add('on');
+    b.addEventListener('click', function () { setTheme(t[1]); Array.prototype.forEach.call(sw.children, function (c, i) { c.classList.toggle('on', THEME === THEMES[i][1]); }); }); sw.appendChild(b); });
+  foot.appendChild(x); foot.appendChild(sw);
+  mid.appendChild(list); mid.appendChild(side);
+  pane.appendChild(ph); pane.appendChild(lab); pane.appendChild(mid); pane.appendChild(read);
+  box.appendChild(tabsEl); box.appendChild(pane); box.appendChild(foot);
+  dyDraw = draw; draw();
+  openWin('diary', D.title, box, 470, false, true);
+  loadDiary();
+}
+(function () {
+  const ic = h('div', 'icon'); ic.innerHTML = DIARY_SVG; ic.appendChild(h('div', 'label', CONFIG.diary.title));
+  bindOpen(ic, openDiary, function () { selectOnly(iconsEl, ic); });
+  iconsEl.appendChild(ic);
+})();
+addItem(mL, DIARY_SVG, CONFIG.diary.title, '제작일기', openDiary);
+refreshNew();
+if ((CONFIG.guestbook || {}).api) loadDiary();
 </script>
 </body>
 </html>
