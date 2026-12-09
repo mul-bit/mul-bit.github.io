@@ -3301,12 +3301,14 @@ function refreshNew() {
 refreshNew();
 /* 관리자가 고친 글(저장해 둔 것 → 서버 것 순서)을 박혀 있는 글 위에 덮어씀. 그다음 안내장, 업데이트 일지 순서로 띄움 */
 try { applyCfg(JSON.parse(localStorage.getItem('mb_cfg') || 'null')); } catch (e) {}
-setTimeout(function () { if (!hideToday('notice')) openNotice(); openUpdLog(); }, 350); /* 안내장과 업데이트 일지를 같이 띄움 (저장해 둔 글 기준) */
+let ULOG_SHOWN = null; /* 이번 입장에서 이미 띄운 일지 글. 닫은 걸 서버 응답이 또 띄우지 않게 */
+setTimeout(function () { if (!hideToday('notice')) openNotice(); if (ULOG_SHOWN === null) { openUpdLog(); if (wins.ulog) ULOG_SHOWN = todayLog(); } }, 350); /* 안내장과 업데이트 일지를 같이 띄움 (저장해 둔 글 기준) */
 /* 서버에서 새 글을 받아온 뒤: 떠 있는 일지 내용이 달라졌으면 그 자리에서 바꾸고, 안 떠 있었는데 오늘 일지가 생겼으면 그때 띄움 */
 ((CONFIG.guestbook || {}).api ? loadCfg() : Promise.resolve()).then(function () {
   const t = todayLog(), up = document.querySelector('.n-log .upd');
   if (wins.ulog && up) { if (!t) closeWin('ulog'); else if (up.innerText.replace(/\u00a0/g, '') !== t.replace(/ +/g, ' ')) { up.textContent = ''; t.split('\n').forEach(function (l, i) { up.appendChild(h(i ? 'span' : 'b', null, l || '\u00a0')); }); } }
-  else openUpdLog();
+  else if (t && t !== ULOG_SHOWN) { openUpdLog(); if (wins.ulog) ULOG_SHOWN = t; } /* 이미 보고 닫은 글이면 다시 안 띄움 */
+  if (wins.ulog && t) ULOG_SHOWN = t;
 });
 
 /* 맨 위 전광판 */
