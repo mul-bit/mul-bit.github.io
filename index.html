@@ -3300,7 +3300,7 @@ setTimeout(function () { if (!hideToday('notice')) openNotice(); openUpdLog(); }
 /* ===== 구구절절 (제작일기): 탭 3개, 글은 구글 시트 "일기"에 쌓임. 읽기는 누구나, 쓰기·고치기·지우기는 비번 ===== */
 CONFIG.diary = { title: '구구절절',
   tabs: [ { k: 'p', name: '캐릭터 계획', nw: true, heart: '#000' }, { k: 'd', name: '캐릭터 덕질', nw: true, heart: '#000' }, { k: 'm', name: '나의 일기', nw: false, heart: '#e0115f' } ],
-  img: { p: '', d: 'd_d.webp', m: '' } };
+  img: { p: '', d: 'd_d.webp', m: 'd_m.webp' } };
 const DIARY_SVG = '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="14" fill="#000080"/><rect x="3" y="1" width="2" height="14" fill="#000"/><rect x="13" y="2" width="1" height="13" fill="#fff"/><rect x="5" y="15" width="9" height="1" fill="#888"/><rect x="7" y="5" width="2" height="1" fill="#fff"/><rect x="10" y="5" width="2" height="1" fill="#fff"/><rect x="6" y="6" width="7" height="2" fill="#fff"/><rect x="7" y="8" width="5" height="1" fill="#fff"/><rect x="8" y="9" width="3" height="1" fill="#fff"/><rect x="9" y="10" width="1" height="1" fill="#fff"/><rect x="10" y="12" width="2" height="4" fill="#e0115f"/></svg>';
 const DY_HEART = '<svg class="dy-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
 let DIARY = []; try { DIARY = JSON.parse(localStorage.getItem('mb_diary') || '[]') || []; } catch (e) { DIARY = []; }
