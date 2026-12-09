@@ -1310,9 +1310,12 @@
   .dy-read .dy-rd { display:block; font-size:11px !important; color:#777; margin-bottom:4px; }
   .dy-read.empty { color:#999; }
   .dy-foot { display:flex; align-items:center; justify-content:space-between; padding-top:9px; }
-  .dy-sw { display:flex; gap:4px; }
-  .dy-sw button { width:13px; height:13px; padding:0; border:1px solid #000; cursor:pointer; }
-  .dy-sw button.on { outline:2px solid #000; outline-offset:1px; }
+  .dy-sw { position:relative; }
+  .dy-swl { display:none; position:absolute; right:0; bottom:calc(100% + 4px); width:170px; max-height:150px; overflow-y:scroll; -webkit-overflow-scrolling:touch; background:#fff; border:1px solid #000; box-shadow:2px 2px 0 rgba(0,0,0,.35); z-index:5; }
+  .dy-sw.open .dy-swl { display:block; }
+  .dy-swi { display:flex; align-items:center; gap:9px; width:100%; min-height:40px; padding:6px 10px; background:#fff; border:none; border-bottom:1px solid #ddd; font-size:13.5px !important; color:#000; text-align:left; cursor:pointer; }
+  .dy-swi i { flex:none; width:22px; height:22px; border:1px solid #000; }
+  .dy-swi.on { font-weight:700 !important; background:#eceadb; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -3407,9 +3410,13 @@ function openDiary() {
     else { read.classList.add('empty'); read.textContent = rows.length ? '글을 누르면 여기에 펼쳐짐' : ''; }
   }
   const x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('diary'); });
-  const sw = h('div', 'dy-sw');
-  THEMES.forEach(function (t) { const b = h('button'); b.type = 'button'; b.style.background = t[1]; b.setAttribute('aria-label', t[0]); if (THEME === t[1]) b.classList.add('on');
-    b.addEventListener('click', function () { setTheme(t[1]); Array.prototype.forEach.call(sw.children, function (c, i) { c.classList.toggle('on', THEME === THEMES[i][1]); }); }); sw.appendChild(b); });
+  /* 테마 색 변경하기: 누르면 목록이 위로 펼쳐지고, 스크롤해서 골라 누름 */
+  const sw = h('div', 'dy-sw'), swb = h('button', 'xp-btn', '테마 색 변경하기'), swl = h('div', 'dy-swl'), swAll = [['원래 색', null]].concat(THEMES); swb.type = 'button';
+  function swMark() { Array.prototype.forEach.call(swl.children, function (c, i) { c.classList.toggle('on', THEME === swAll[i][1]); }); }
+  swAll.forEach(function (t) { const r = h('button', 'dy-swi'); r.type = 'button'; const c = h('i'); c.style.background = t[1] || '#000080'; r.appendChild(c); r.appendChild(h('span', null, t[0]));
+    r.addEventListener('click', function () { if (THEME !== t[1]) setTheme(t[1] || THEME); swMark(); sw.classList.remove('open'); }); swl.appendChild(r); });
+  swb.addEventListener('click', function () { sw.classList.toggle('open'); }); swMark();
+  sw.appendChild(swl); sw.appendChild(swb);
   foot.appendChild(x); foot.appendChild(sw);
   mid.appendChild(list); mid.appendChild(side);
   pane.appendChild(ph); pane.appendChild(lab); pane.appendChild(mid); pane.appendChild(read);
