@@ -1337,6 +1337,13 @@
   .new-chip.on { background:#e0115f; color:#fff; font-weight:700; }
   .new-chip.fo { border-style:dashed; background:#fff; } .new-chip.fo.on { background:#000080; color:#fff; border-style:solid; }
   .new-pick-hd .dy-x { margin-left:0; }
+  .dy-ph { position:relative; }
+  .dy-sign { position:absolute; left:0; right:0; top:0; height:26px; line-height:26px; overflow:hidden; text-align:center; font-weight:700; font-size:13px; letter-spacing:.12em; white-space:nowrap; pointer-events:none; }
+  .dy-sign-t { display:inline-flex; } .dy-sign-t span { padding:0 8px; }
+  .dy-sign.run { text-align:left; } .dy-sign.run .dy-sign-t { animation:dysign 12s linear infinite; } .dy-sign.run .dy-sign-t span { padding:0 28px; }
+  @keyframes dysign { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  @media (max-width:520px) { .dy-sign { height:22px; line-height:22px; font-size:12px; } }
+  @media (prefers-reduced-motion:reduce) { .dy-sign.run .dy-sign-t { animation:none; } }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -3373,7 +3380,7 @@ setTimeout(function () { if (!hideToday('notice')) openNotice(); if (ULOG_SHOWN 
 /* ===== 구구절절 (제작일기): 탭 3개, 글은 구글 시트 "일기"에 쌓임. 읽기는 누구나, 쓰기·고치기·지우기는 비번 ===== */
 CONFIG.trashOnly = ['이필원과 무명']; /* 캐릭터 폴더에선 뺐지만 휴지통의 폐기 설정은 남겨 둠 */
 CONFIG.diary = { title: '구구절절',
-  tabs: [ { k: 'p', name: '제작자 로그', nw: true, heart: '#000', search: true, viewer: true }, { k: 'd', name: '캐릭터 덕질', nw: true, heart: '#000', search: true, viewer: true }, { k: 'm', name: '나의 일기', nw: false, heart: '#e0115f', viewer: true } ],
+  tabs: [ { k: 'p', name: '제작자 로그', sign: '제작자의 캐릭터 플레이 로그', nw: true, heart: '#000', search: true, viewer: true }, { k: 'd', name: '캐릭터 덕질', sign: '알고 하면 더 짜릿한 캐릭터의 설정과 의미들', nw: true, heart: '#000', search: true, viewer: true }, { k: 'm', name: '나의 일기', sign: '굉장히 사적인 제작 관련 혼잣말들', signBg: '#ffe600', signFg: '#000', nw: false, heart: '#e0115f', viewer: true } ],
   img: { p: 'd_p.webp', d: 'd_d.webp', m: 'd_m2.webp' } };
 const DIARY_SVG = '<img class="pxi" alt="" draggable="false" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABDUlEQVR42u2XyQ2EMAxFbUQhHCgkdbgaikHUkUI4QCV/LkPElsHZBo0GS0ggGf7zlgSix/7duNB3odWpSkUGgKZpuvSr8usCIS/UGYWJiGieZ/o2AAA4YU3a3z3CqQCbqJXC66YEEXGdohwYdZYSxKT7kPYYgJR0H9L+CQC+mc6RblUJxnHcPLdtmxJ1OEDf9wenUuJFl+KfAVBNgbXW3RtjygJ0XaeCyQXCIfu7D24PY4xxo9s0zVoH+3uOOWRcgXgA9osQiIiDmlBEHMAZhLV20y+abAdPgYhsQO4eQ46EcOXQAmCJ2gcRCMJJJ6JhGPY15XdJcPdKyKWO+lguEYFv2z7zV/hm+fF4LNpebL6dfPt1MdoAAAAASUVORK5CYII=">';
 const DY_HEART = '<svg class="dy-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
@@ -3481,6 +3488,11 @@ function openDiary() {
     const T = dyTab(DIARY_TAB), src = (D.img || {})[DIARY_TAB];
     ph.textContent = ''; ph.style.display = src ? '' : 'none';
     if (src) { const im = h('img'); im.src = src; im.alt = ''; im.draggable = false; im.addEventListener('contextmenu', function (e) { e.preventDefault(); }); ph.appendChild(im); }
+    /* 전광판: 평소엔 고정, 좁아서 글이 잘릴 때만 흘러감 */
+    if (src && T.sign) { const sg = h('div', 'dy-sign'), tr = h('div', 'dy-sign-t'); sg.style.background = T.signBg || '#000'; sg.style.color = T.signFg || '#fff'; tr.appendChild(h('span', null, T.sign)); sg.appendChild(tr); ph.appendChild(sg);
+      const fit = function () { if (!sg.isConnected) { window.removeEventListener('resize', fit); return; } sg.classList.remove('run'); while (tr.children.length > 1) tr.removeChild(tr.lastChild);
+        if (tr.firstChild.offsetWidth > sg.clientWidth - 16) { tr.appendChild(h('span', null, T.sign)); sg.classList.add('run'); tr.style.animationDuration = Math.max(8, Math.round(tr.firstChild.offsetWidth / 32)) + 's'; } };
+      requestAnimationFrame(fit); window.addEventListener('resize', fit); }
     lab.textContent = T.name + ':';
     qw.style.display = T.search ? '' : 'none';
     const kw = T.search ? DIARY_Q.replace(/\s+/g, ' ').trim().toLowerCase() : '';
