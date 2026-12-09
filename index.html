@@ -1335,6 +1335,8 @@
   .new-pick-list { display:flex; flex-wrap:wrap; gap:4px; }
   .new-chip { border:1px solid #000; background:#eceadb; color:#000; padding:3px 7px; font-size:12px; cursor:pointer; font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important; letter-spacing:0 !important; }
   .new-chip.on { background:#e0115f; color:#fff; font-weight:700; }
+  .new-chip.fo { border-style:dashed; background:#fff; } .new-chip.fo.on { background:#000080; color:#fff; border-style:solid; }
+  .new-pick-hd .dy-x { margin-left:0; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -3101,8 +3103,8 @@ function flowerFanfare() {
    고친 글은 구글 시트 '설정' 탭에 저장되고, 사이트에 박혀 있는 글보다 먼저 적용됨. 비번은 서버에서만 확인하고 어디에도 저장하지 않음 */
 let ADMIN_PW = null; const ADMIN_EDITS = { c: {}, t: {} };
 /* 업데이트 일지: 관리자가 직접 쓴 글이 있으면 안내장 맨 위에 그 글이 뜨고, 비워두면 자동 문구가 뜸 */
-function autoLogText() { const U = CONFIG.update || {}; if (!U.v) return ''; const L = ['v' + U.v + ' 업데이트  ' + (U.date || '')], cnt = [];
-  if ((U.newChars || []).length) cnt.push('캐릭터 ' + U.newChars.length + '명'); if ((U.newTrash || []).length) cnt.push('폐기설정 ' + U.newTrash.length + '개'); if ((U.newSongs || []).length) cnt.push('플리 ' + U.newSongs.length + '곡');
+function autoLogText() { const U = CONFIG.update || {}; if (!U.v) return ''; const L = ['v' + U.v + ' 업데이트  ' + (U.date || '')], cnt = [], real = function (l) { return (l || []).filter(function (x) { return String(x).charAt(0) !== '@'; }).length; };
+  if (real(U.newChars)) cnt.push('캐릭터 ' + real(U.newChars) + '명'); if (real(U.newTrash)) cnt.push('폐기설정 ' + real(U.newTrash) + '개'); if (real(U.newSongs)) cnt.push('플리 ' + real(U.newSongs) + '곡');
   if (cnt.length) L.push('+ ' + cnt.join(' / ')); if ((U.updChars || []).length) L.push('+ 캐릭터칸 업데이트 ' + U.updChars.length + '개'); (U.notes || []).forEach(function (n) { L.push('+ ' + n); }); return L.join('\n'); }
 function adminOff() { Object.keys(ADM_PEND).forEach(function (k) { delete ADM_PEND[k]; }); ADMIN_PW = null; ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; document.body.classList.remove('admin'); Object.keys(wins).forEach(function (k) { if (k === 'adminp' || k === 'admlog' || k === 'admq' || k === 'tnote' || k.indexOf('c:') === 0) closeWin(k); }); }
 function openAdminLog() {
@@ -3123,15 +3125,20 @@ function openAdminLog() {
   pq.addEventListener('keydown', function (e) { e.stopPropagation(); });
   pq.addEventListener('input', function () { const kw = pq.value.replace(/\s+/g, '').toLowerCase();
     Array.prototype.forEach.call(panel.querySelectorAll('.new-chip'), function (c) { c.style.display = !kw || c.textContent.replace(/\s+/g, '').toLowerCase().indexOf(kw) >= 0 ? '' : 'none'; }); });
-  const cnt = function (o) { return Object.keys(o).length; };
-  const sum = function () { pickSum.textContent = '캐릭터 ' + cnt(sel.c) + ' / 폐기설정 ' + cnt(sel.t) + ' / 플리 ' + cnt(sel.s) + (selTouched ? '  (저장 전)' : ''); };
-  [['c', '캐릭터', names], ['t', '폐기설정', tnames], ['s', '플리', (CONFIG.songs || []).map(function (g) { return g.title; })]].forEach(function (g) {
-    const hd = h('div', 'new-pick-hd'); hd.appendChild(h('b', null, g[1])); const clr = h('button', 'dy-x', '전부 빼기'); clr.type = 'button'; hd.appendChild(clr); panel.appendChild(hd);
+  const cnt = function (o) { return Object.keys(o).filter(function (k) { return k.charAt(0) !== '@'; }).length; };
+  const fo = function () { const L = []; ['c', 't', 's'].forEach(function (k) { Object.keys(sel[k]).forEach(function (x) { if (x.charAt(0) === '@') L.push(x.slice(1)); }); }); return L.length ? ' / 폴더만: ' + L.join(', ') : ''; };
+  const sum = function () { pickSum.textContent = '캐릭터 ' + cnt(sel.c) + ' / 폐기설정 ' + cnt(sel.t) + ' / 플리 ' + cnt(sel.s) + fo() + (selTouched ? '  (저장 전)' : ''); };
+  [['c', '캐릭터', names, CONFIG.folders.map(function (fd) { return fd.name; })], ['t', '폐기설정', tnames, ['휴지통']], ['s', '플리', (CONFIG.songs || []).map(function (g) { return g.title; }), ['플리']]].forEach(function (g) {
+    const hd = h('div', 'new-pick-hd'); hd.appendChild(h('b', null, g[1])); const allb = h('button', 'dy-x', '전부 넣기'), clr = h('button', 'dy-x', '전부 빼기'); allb.type = clr.type = 'button'; hd.appendChild(allb); hd.appendChild(clr); panel.appendChild(hd);
     const wrap = h('div', 'new-pick-list'); panel.appendChild(wrap);
-    g[2].forEach(function (n) { const b = h('button', 'new-chip' + (sel[g[0]][n] ? ' on' : ''), n); b.type = 'button';
-      b.addEventListener('click', function () { if (sel[g[0]][n]) delete sel[g[0]][n]; else sel[g[0]][n] = 1; b.classList.toggle('on', !!sel[g[0]][n]); selTouched = true; sum(); }); wrap.appendChild(b); });
-    if (!g[2].length) wrap.appendChild(h('span', 'adm-msg', '없음'));
-    clr.addEventListener('click', function () { sel[g[0]] = {}; Array.prototype.forEach.call(wrap.children, function (x) { x.classList.remove('on'); }); selTouched = true; sum(); });
+    const chip = function (key, label, cls) { const b = h('button', 'new-chip' + (cls || '') + (sel[g[0]][key] ? ' on' : ''), label); b.type = 'button'; b._k = key;
+      b.addEventListener('click', function () { if (sel[g[0]][key]) delete sel[g[0]][key]; else sel[g[0]][key] = 1; b.classList.toggle('on', !!sel[g[0]][key]); selTouched = true; sum(); }); wrap.appendChild(b); };
+    /* 폴더만: 안의 항목엔 안 붙이고 아이콘에만 NEW!를 띄움 */
+    g[3].forEach(function (fn) { chip('@' + fn, '폴더만 · ' + fn, ' fo'); });
+    g[2].forEach(function (n) { chip(n, n); });
+    const each = function (on) { Array.prototype.forEach.call(wrap.children, function (x) { if (!x._k || x.style.display === 'none' || (on && x._k.charAt(0) === '@')) return; /* 지금 보이는 것만. 전부 넣기는 '폴더만'은 안 건드림 */
+      if (on) sel[g[0]][x._k] = 1; else delete sel[g[0]][x._k]; x.classList.toggle('on', on); }); selTouched = true; sum(); };
+    allb.addEventListener('click', function () { each(true); }); clr.addEventListener('click', function () { each(false); });
   });
   pickBtn.addEventListener('click', function () { panel.style.display = panel.style.display === 'none' ? '' : 'none'; }); sum();
   const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); row.appendChild(msg);
@@ -3330,8 +3337,9 @@ function refreshNew() {
   const hot = function (label) {
     if (SEEN_MAP[newKey('f', label)]) return false;
     if (label === (CONFIG.diary || {}).title) { try { return diaryHot(); } catch (e) { return false; } }
-    if (label === '휴지통') return ((CONFIG.folders[0] || {}).chars || []).some(function (c) { return isNew('t', c.name); });
-    if (label === '플리') return (CONFIG.songs || []).some(function (sg) { return isNew('s', sg.title); });
+    if (label === '휴지통') return (U.newTrash || []).indexOf('@휴지통') >= 0 || ((CONFIG.folders[0] || {}).chars || []).some(function (c) { return isNew('t', c.name); });
+    if (label === '플리') return (U.newSongs || []).indexOf('@플리') >= 0 || (CONFIG.songs || []).some(function (sg) { return isNew('s', sg.title); });
+    if ((U.newChars || []).indexOf('@' + label) >= 0 && CONFIG.folders.some(function (f) { return f.name === label; })) return true;
     const fd = CONFIG.folders.filter(function (f) { return f.name === label; })[0];
     return !!fd && (fd.chars || []).some(function (c) { return isNew('c', c.name); });
   };
