@@ -1235,6 +1235,12 @@
   .adm .adm-tip { color:#444; line-height:1.6; }
   .adm-edit { align-self:flex-start; margin-top:8px !important; }
   .tnote .adm-edit { display:block; margin-top:14px !important; }
+
+  /* 안내장 글씨: 컴퓨터에서 뭉개지지 않게 읽기 편한 글씨로 */
+  .notice .page, .notice .page * { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Segoe UI Symbol", "Noto Sans Symbols2", "Noto Sans Yi", sans-serif !important;
+    letter-spacing:0 !important; -webkit-font-smoothing:antialiased !important; -moz-osx-font-smoothing:grayscale !important; text-rendering:optimizeLegibility; }
+  .notice .page { font-size:14.5px !important; line-height:1.85 !important; font-weight:500; color:#111; }
+  .notice .upd b { font-weight:800 !important; }
 </style>
 </head>
 <body>
