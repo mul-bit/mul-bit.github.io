@@ -1252,7 +1252,7 @@
   .tnote-adm { background:#000; } .tnote-adm .adm-st { padding:0 14px 10px; color:#ff8a8a; margin:0; }
 
   /* 관리자 토글: 관리자 모드일 때만 구름 옆에 보임 */
-  #admTg { display:none; position:absolute; right:214px; top:34px; z-index:3; align-items:center; gap:6px; padding:4px 8px 4px 6px; cursor:pointer; border:none; background:var(--face, #ece9d8); color:#000; font-size:12px; font-weight:700;
+  #admTg { display:none; position:absolute; right:214px; top:34px; z-index:99990; align-items:center; gap:6px; padding:4px 8px 4px 6px; cursor:pointer; border:none; background:var(--face, #ece9d8); color:#000; font-size:12px; font-weight:700;
     box-shadow: inset -1px -1px 0 #404040, inset 1px 1px 0 #fff, inset -2px -2px 0 #808080, 2px 2px 0 rgba(0,0,0,.35); }
   body.admin #admTg { display:flex; }
   #admTg i { position:relative; width:30px; height:14px; background:#1fae3a; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #fff; display:block; }
@@ -1266,6 +1266,10 @@
   .heart-ck.on svg { fill:#000; }
   .n-log .upd { border-bottom:none !important; margin:0 !important; padding:0 !important; }
   .n-log .page { text-align:left !important; }
+
+  .tb-btn.tb-save { width:auto !important; padding:0 7px !important; margin-right:4px; font-size:11px !important; font-weight:700; line-height:1 !important; }
+  .tb-btn.tb-save.dirty { background:#ffe600 !important; color:#b3001b !important; }
+  .adm .adm-q { font-size:15px; font-weight:700; padding:10px 2px 6px; text-align:center; font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important; letter-spacing:0 !important; }
 </style>
 </head>
 <body>
@@ -1557,7 +1561,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
   if (!wins[id]) {
     const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : null;
     Object.keys(wins).forEach(function (k) {
-      if (k === id || k === 'playlist') return;
+      if (k === id || k === 'playlist' || id === 'admq') return; /* 최종 저장 확인 창은 고치던 창을 닫지 않음 */
       if ((id === 'notice' || id === 'ulog') && (k === 'notice' || k === 'ulog')) return; /* 안내장과 업데이트 일지는 같이 떠 있음 */
       if (parent && k.indexOf(parent) === 0) return;
       closeWin(k);
@@ -3034,7 +3038,7 @@ let ADMIN_PW = null; const ADMIN_EDITS = { c: {}, t: {} };
 function autoLogText() { const U = CONFIG.update || {}; if (!U.v) return ''; const L = ['v' + U.v + ' 업데이트  ' + (U.date || '')], cnt = [];
   if ((U.newChars || []).length) cnt.push('캐릭터 ' + U.newChars.length + '명'); if ((U.newTrash || []).length) cnt.push('폐기설정 ' + U.newTrash.length + '개'); if ((U.newSongs || []).length) cnt.push('플리 ' + U.newSongs.length + '곡');
   if (cnt.length) L.push('+ ' + cnt.join(' / ')); if ((U.updChars || []).length) L.push('+ 캐릭터칸 업데이트 ' + U.updChars.length + '개'); (U.notes || []).forEach(function (n) { L.push('+ ' + n); }); return L.join('\n'); }
-function adminOff() { ADMIN_PW = null; ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; document.body.classList.remove('admin'); Object.keys(wins).forEach(function (k) { if (k === 'adminp' || k === 'admlog' || k === 'tnote' || k.indexOf('c:') === 0) closeWin(k); }); }
+function adminOff() { Object.keys(ADM_PEND).forEach(function (k) { delete ADM_PEND[k]; }); ADMIN_PW = null; ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; document.body.classList.remove('admin'); Object.keys(wins).forEach(function (k) { if (k === 'adminp' || k === 'admlog' || k === 'admq' || k === 'tnote' || k.indexOf('c:') === 0) closeWin(k); }); }
 function openAdminLog() {
   const box = h('div', 'adm'); let txt = CONFIG.updlog || autoLogText();
   const nc = Object.keys(ADMIN_EDITS.c).length, nt = Object.keys(ADMIN_EDITS.t).length, add = [];
@@ -3084,41 +3088,68 @@ function openAdmin() {
 }
 function openAdminPanel() {
   const box = h('div', 'adm');
-  box.appendChild(h('div', 'adm-tip', '관리자 모드 켜짐. 캐릭터 창이나 폐기설정 창을 열고 글을 누르면 그 자리에서 바로 고칠 수 있습니다. 끌 때는 구름 옆 토글. 아래는 안내장·전광판·글 창 문구.'));
+  box.appendChild(h('div', 'adm-tip', '관리자 모드 켜짐. 캐릭터 창이나 폐기설정 창을 열고 글을 누르면 그 자리에서 바로 고칠 수 있습니다. 고친 뒤엔 창 위의 [저장]. 끌 때는 구름 옆 토글. 아래는 안내장·전광판·글 창 문구.'));
   const n = admField(box, '안내장', CONFIG.notice, true, 8); const q = admField(box, '전광판', CONFIG.marquee, false); const d = admField(box, '글 창', (CONFIG.doc || {}).text, true, 7);
   admFoot(box, function (msg) { return cfgSave({ notice: n.value, marquee: q.value, doc: d.value }, msg); });
   const off = h('button', 'xp-btn', '업데이트 일지 쓰기'); off.type = 'button'; off.addEventListener('click', openAdminLog); box.appendChild(off);
   openWin('adminp', '관리자 모드', box, 460, true, true);
 }
-function admEditable(el, ph, getKeyVal, st) {
-  /* 관리자 모드에서 글을 그 자리에서 바로 고침: 칸을 누르고 타이핑, 칸 밖을 누르면 저장 */
+const ADM_PEND = {}; /* 창마다 아직 저장 안 한 글 */
+function admPend(winId) { return ADM_PEND[winId] || (ADM_PEND[winId] = { items: {}, after: {}, st: null, btn: null }); }
+function admSaveWin(winId) {
+  const p = ADM_PEND[winId]; if (!p || !Object.keys(p.items).length) return Promise.resolve(true);
+  const items = p.items, after = p.after, st = p.st || h('div');
+  return cfgSave(items, st).then(function (ok) { if (!ok) return false; Object.keys(items).forEach(function (k) { if (after[k]) after[k](items[k]); }); p.items = {}; p.after = {}; if (p.btn) p.btn.classList.remove('dirty'); return true; });
+}
+function admSaveAll() { return Promise.all(Object.keys(ADM_PEND).map(admSaveWin)).then(function (r) { return r.every(Boolean); }); }
+function admDirty() { return Object.keys(ADM_PEND).some(function (k) { return Object.keys(ADM_PEND[k].items).length; }); }
+function admTitleSave(winId, st) {
+  /* 창 제목줄, [–] 왼쪽에 저장 버튼. 관리자 모드에서만 생김 */
+  const p = admPend(winId); p.items = {}; p.after = {}; p.st = st;
+  setTimeout(function () { const w = wins[winId] && wins[winId].win; if (!w) return; const bar = w.querySelector('.titlebar'); if (!bar || bar.querySelector('.tb-save')) return;
+    const b = h('button', 'tb-btn tb-save', '저장'); b.type = 'button'; b.title = '고친 글 저장'; bar.insertBefore(b, bar.querySelector('.tb-btn')); p.btn = b;
+    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); }); b.addEventListener('click', function (e) { e.stopPropagation(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); admSaveWin(winId); }); }, 0);
+}
+function admEditable(el, ph, key, after, winId) {
+  /* 관리자 모드에서 글을 그 자리에서 바로 고침: 칸을 누르고 타이핑 → 제목줄 [저장] */
   el.contentEditable = 'plaintext-only'; if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
-  el.classList.add('adm-ed'); el.setAttribute('data-ph', ph); el.spellcheck = false;
-  let last = el.innerText.replace(/\s+$/, '');
-  el.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { el.innerText = last; el.blur(); } });
-  el.addEventListener('blur', function () { const v = el.innerText.replace(/\u00a0/g, ' ').replace(/\s+$/, ''); if (v === last) return; const kv = getKeyVal(v); const o = {}; o[kv[0]] = v;
-    cfgSave(o, st).then(function (ok) { if (ok) { last = v; if (kv[1]) kv[1](v); } }); });
+  el.classList.add('adm-ed'); el.setAttribute('data-ph', ph); el.spellcheck = true; el.lang = 'ko'; /* 브라우저 맞춤법 밑줄 켬 */
+  const first = el.innerText.replace(/\s+$/, ''); const p = admPend(winId);
+  el.addEventListener('keydown', function (e) { e.stopPropagation(); });
+  el.addEventListener('input', function () { const v = el.innerText.replace(/\u00a0/g, ' ').replace(/\s+$/, ''); p.items[key] = v; p.after[key] = after; if (p.btn) p.btn.classList.add('dirty'); if (p.st) p.st.textContent = '아직 저장 안 됨. 창 위의 [저장]을 누르세요.'; });
 }
 function adminCharBtn(info, folder, c, idx) {
-  if (!ADMIN_PW) return;
+  if (!ADMIN_PW) return; const wid = 'c:' + folder.name + ':' + idx;
   let tag = info.querySelector('.tag'); if (!tag) { tag = h('div', 'tag', ''); info.insertBefore(tag, info.querySelector('p')); }
   const p = info.querySelector('p'); let hs = info.querySelector('.hashes'); if (hs) hs.remove();
-  hs = h('div', 'hashes-ed', (c.hash || []).join(' ')); const st = h('div', 'adm-st', '칸을 눌러서 바로 고치세요. 칸 밖을 누르면 저장됩니다.');
+  hs = h('div', 'hashes-ed', (c.hash || []).join(' ')); const st = h('div', 'adm-st', '칸을 눌러서 바로 고치고, 창 위의 [저장]을 누르세요.');
   const link = info.querySelector('a.xp-btn'); info.insertBefore(hs, link); info.insertBefore(st, link);
   const done = function () { ADMIN_EDITS.c[c.name] = 1; };
-  admEditable(tag, '나이ㅣ키ㅣ직업', function () { return ['c:' + c.name + ':tag', done]; }, st);
-  admEditable(p, '줄거리', function () { return ['c:' + c.name + ':intro', done]; }, st);
-  admEditable(hs, '#태그 #띄어쓰기로 #구분', function () { return ['c:' + c.name + ':hash', done]; }, st);
+  admTitleSave(wid, st);
+  admEditable(tag, '나이ㅣ키ㅣ직업', 'c:' + c.name + ':tag', done, wid);
+  admEditable(p, '줄거리', 'c:' + c.name + ':intro', done, wid);
+  admEditable(hs, '#태그 #띄어쓰기로 #구분', 'c:' + c.name + ':hash', done, wid);
 }
 function adminNoteBtn(nb, it, name) {
   if (!ADMIN_PW || !name) return;
-  nb.textContent = (CONFIG.trashNotes || {})[name] || ''; const st = h('div', 'adm-st', '글을 눌러서 바로 고치세요. 글 밖을 누르면 저장됩니다.');
+  nb.textContent = (CONFIG.trashNotes || {})[name] || ''; const st = h('div', 'adm-st', '글을 눌러서 바로 고치고, 창 위의 [저장]을 누르세요.');
   const wrap = h('div', 'tnote-adm'); setTimeout(function () { if (nb.parentNode) { nb.parentNode.insertBefore(wrap, nb); wrap.appendChild(nb); wrap.appendChild(st); } }, 0);
-  admEditable(nb, '폐기설정', function () { return ['t:' + name, function (v) { ADMIN_EDITS.t[name] = 1; it.say = v || '아직 버린 설정이 없습니다.'; }]; }, st);
+  admTitleSave('tnote', st);
+  admEditable(nb, '폐기설정', 't:' + name, function (v) { ADMIN_EDITS.t[name] = 1; it.say = v || '아직 버린 설정이 없습니다.'; }, 'tnote');
+}
+function openAdminConfirm() {
+  /* 토글을 끌 때: 지금 상태로 최종 저장할지 묻고, 저장한 다음 (고친 게 있으면 업데이트 일지 →) 끔 */
+  const box = h('div', 'adm'); box.appendChild(h('div', 'adm-q', '지금 이 상태로 최종 저장 ㄱ?'));
+  const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); const y = h('button', 'xp-btn', 'ㅇㅇ 저장'), n = h('button', 'xp-btn', 'ㄴㄴ 더 고칠래'); y.type = n.type = 'button'; row.appendChild(msg); row.appendChild(y); row.appendChild(n); box.appendChild(row);
+  y.addEventListener('click', function () { y.disabled = true; msg.textContent = '저장 중...';
+    admSaveAll().then(function (ok) { if (!ok) { msg.textContent = '저장하지 못했습니다. 다시 눌러주세요.'; y.disabled = false; return; }
+      closeWin('admq'); if (Object.keys(ADMIN_EDITS.c).length || Object.keys(ADMIN_EDITS.t).length) openAdminLog(); else adminOff(); }); });
+  n.addEventListener('click', function () { closeWin('admq'); });
+  openWin('admq', '관리자 모드', box, 320, true, true);
 }
 /* 구름 옆 관리자 토글: 끄면 관리자 모드도 꺼짐. 이번에 고친 게 있으면 업데이트 일지 창부터 띄움 */
 (function () { const b = h('button'); b.id = 'admTg'; b.type = 'button'; b.title = '관리자 모드 끄기'; b.appendChild(h('i')); b.appendChild(h('span', null, '관리자 ON')); desk.appendChild(b);
-  b.addEventListener('click', function (e) { e.stopPropagation(); if (Object.keys(ADMIN_EDITS.c).length || Object.keys(ADMIN_EDITS.t).length) openAdminLog(); else adminOff(); }); })();
+  b.addEventListener('click', function (e) { e.stopPropagation(); openAdminConfirm(); }); })();
 addItem(mR, '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="2" width="6" height="1" fill="#000"/><rect x="4" y="3" width="1" height="4" fill="#000"/><rect x="11" y="3" width="1" height="4" fill="#000"/><rect x="3" y="7" width="10" height="7" fill="#f2c230" stroke="#000"/><rect x="7" y="9" width="2" height="3" fill="#000"/></svg>', '관리자 모드', '비번 필요', openAdmin);
 
 function kstDay() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
