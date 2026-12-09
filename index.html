@@ -1360,6 +1360,17 @@
   .dy-pal-grid button:hover { background:#eee; } .dy-pal-grid button.me { border-color:#e0115f; background:#ffe3ec; }
   .dy-rxbar { display:flex; align-items:center; gap:8px; min-width:0; } .dy-rxmsg { font-size:11px !important; color:#555; line-height:1.3; } .dy-rxbar .xp-btn { white-space:nowrap; flex:none; } .dy-foot > .xp-btn { flex:none; white-space:nowrap; margin-left:8px; }
   .dy-view .dy-vb { max-height:calc(100vh - 300px); min-height:120px; } .dy-view.pal .dy-vb { max-height:calc(100vh - 590px); min-height:80px; }
+  .gal-bar { font-size:11.5px !important; color:#444; padding:2px 2px 7px; line-height:1.4; }
+  .gal-files { grid-template-columns:repeat(4, 1fr) !important; min-height:150px; align-content:start; }
+  @media (max-width:560px) { .gal-files { grid-template-columns:repeat(2, 1fr) !important; } }
+  .gal-f { padding:4px !important; }
+  .gal-th { aspect-ratio:3 / 2; border:1px solid #999; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .gal-th img, .gal-pic img { max-width:100%; max-height:100%; display:block; image-rendering:auto; -webkit-user-drag:none; user-select:none; -webkit-touch-callout:none; }
+  .gal-tag { position:absolute; left:6px; top:6px; background:#000080; color:#fff; font-size:10px !important; padding:1px 5px; line-height:1.4; }
+  .gal-tag.wait { background:#ffe600; color:#000; }
+  .gal-pic { background:#fff; border:1px solid #000; min-height:160px; display:flex; align-items:center; justify-content:center; color:#888; font-size:12px !important; }
+  .gal-pic img { width:100%; height:auto; }
+  .gal-foot { display:flex; align-items:center; gap:6px; padding-top:9px; flex-wrap:wrap; } .gal-msg { flex:1; min-width:80px; font-size:11px !important; color:#555; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -1650,7 +1661,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
   /* 창은 한 번에 하나만: 새 창을 열면 앞의 창은 닫힘.
      딸린 창(캐릭터←폴더, 비번·안내←방명록, 질문 등←도우미)은 부모를 남기고, 플리는 노래가 끊기지 않게 남김 */
   if (!wins[id]) {
-    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : (id === 'dpass' || id === 'dwrite' || id === 'dlog') ? 'diary' : null;
+    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : (id === 'dpass' || id === 'dwrite' || id === 'dlog') ? 'diary' : id === 'galv' ? 'gal' : null;
     Object.keys(wins).forEach(function (k) {
       if (k === id || k === 'playlist' || id === 'admq' || id === 'theme') return; /* 색 고르는 창은 보던 창을 안 닫음 */ /* 최종 저장 확인 창은 고치던 창을 닫지 않음 */
       if ((id === 'notice' || id === 'ulog') && (k === 'notice' || k === 'ulog')) return; /* 안내장과 업데이트 일지는 같이 떠 있음 */
@@ -2006,6 +2017,55 @@ const PT_NAMES = { select: '선택', zoom: '돋보기', eraser: '지우개', fil
 const PT_PAL = ['#000000','#808080','#800000','#808000','#008000','#008080','#000080','#800080','#808040','#004040','#0080ff','#004080','#8000ff','#804000',
                 '#ffffff','#c0c0c0','#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff','#ffff80','#00ff80','#80ffff','#8080ff','#ff0080','#ff8040'];
 
+/* 갤러리: 그림판에서 "물삐 폴더에 저장하기"로 올린 그림. 고치기/지우기는 올린 브라우저랑 관리자만. 남한테는 관리자가 공개를 눌러야 보임 */
+let PAINT_HOOK = null, GAL_DRAW = null;
+function galCall(data) { data.cid = RX_CID; if (ADMIN_PW) data.pw = ADMIN_PW; return gbCall(data); }
+function galNoSave(im) { im.draggable = false; im.addEventListener('contextmenu', function (e) { e.preventDefault(); }); im.addEventListener('dragstart', function (e) { e.preventDefault(); }); }
+function openGalView(g) {
+  const box = h('div', 'gal-v'), pic = h('div', 'gal-pic', '불러오는 중...'), foot = h('div', 'gal-foot'), msg = h('span', 'gal-msg', ''), own = g.mine || !!ADMIN_PW;
+  let full = '';
+  const btn = function (t, fn) { const b = h('button', 'xp-btn', t); b.type = 'button'; b.addEventListener('click', function () { fn(b); }); foot.appendChild(b); return b; };
+  box.appendChild(pic); foot.appendChild(msg);
+  if (ADMIN_PW) btn(g.pub ? '숨기기' : '공개하기', function (b) { msg.textContent = '바꾸는 중...';
+    galCall({ act: 'gpub', id: g.id, on: g.pub ? '0' : '1' }).then(function (r) { if (r && r.ok) { g.pub = !g.pub; b.textContent = g.pub ? '숨기기' : '공개하기'; msg.textContent = g.pub ? '공개됨' : '숨김'; if (GAL_DRAW) GAL_DRAW(); } else msg.textContent = '실패함'; }).catch(function () { msg.textContent = '연결 실패'; }); });
+  if (own) {
+    btn('고치기', function () { if (!full) return; closeWin('galv'); openPaint(); if (PAINT_HOOK) PAINT_HOOK.load(full, g.id); });
+    btn('지우기', function (b) { if (!b._sure) { b._sure = 1; b.textContent = '진짜 지움?'; setTimeout(function () { b._sure = 0; b.textContent = '지우기'; }, 3000); return; }
+      msg.textContent = '지우는 중...'; galCall({ act: 'gdel', id: g.id }).then(function (r) { if (r && r.ok) { closeWin('galv'); if (GAL_DRAW) GAL_DRAW(true); } else msg.textContent = '실패함'; }).catch(function () { msg.textContent = '연결 실패'; }); });
+  }
+  btn('닫기', function () { closeWin('galv'); });
+  box.appendChild(foot);
+  if (!g.pub) msg.textContent = ADMIN_PW ? '아직 숨김 상태' : '물삐가 확인하면 남들한테도 보임';
+  galCall({ act: 'gget', id: g.id }).then(function (r) {
+    if (!r || !r.ok || !r.img) { pic.textContent = '그림을 못 불러옴'; return; }
+    full = r.img; pic.textContent = ''; const im = h('img'); im.alt = ''; im.src = full; galNoSave(im); pic.appendChild(im);
+  }).catch(function () { pic.textContent = '연결 실패'; });
+  if (wins.galv) closeWin('galv');
+  openWin('galv', '그림 - 갤러리', box, 540, false, true);
+}
+function openGallery() {
+  if (wins.gal) { focusWin('gal'); if (GAL_DRAW) GAL_DRAW(true); return; }
+  const wrap = h('div', 'fwrap gal'), bar = h('div', 'gal-bar', ''), files = h('div', 'files gal-files');
+  let rows = null;
+  function draw(reload) {
+    if (reload) { load(); return; }
+    files.textContent = '';
+    if (!rows) { files.appendChild(h('div', 'empty', '불러오는 중...')); return; }
+    bar.textContent = ADMIN_PW ? '관리자: 전부 보임. 그림 눌러서 공개 / 숨기기 / 지우기' : '그림판에서 그려서 파일 > 물삐 폴더에 저장하기. 내 그림은 물삐가 확인한 뒤에 남들한테 보임';
+    if (!rows.length) { files.appendChild(h('div', 'empty', '아직 그림이 없음.')); return; }
+    rows.forEach(function (g) {
+      const f = h('div', 'file gal-f'), t = h('div', 'gal-th'), im = h('img'); im.alt = ''; im.src = g.th; galNoSave(im); t.appendChild(im); f.appendChild(t);
+      if (!g.pub) f.appendChild(h('span', 'gal-tag wait', ADMIN_PW ? '숨김' : '확인 전'));
+      else if (g.mine) f.appendChild(h('span', 'gal-tag', '내 그림'));
+      bindOpen(f, function () { openGalView(g); }, function () { selectOnly(files, f); });
+      files.appendChild(f);
+    });
+  }
+  function load() { galCall({ act: 'glist' }).then(function (r) { rows = r && r.ok && Array.isArray(r.rows) ? r.rows.filter(function (g) { return /^data:image\/(png|webp|jpeg);base64,/.test(g.th); }) : []; }).catch(function () { rows = rows || []; }).then(function () { if (wins.gal) draw(); }); }
+  wrap.appendChild(bar); wrap.appendChild(files);
+  GAL_DRAW = draw; draw(); load();
+  openWin('gal', '갤러리', wrap, 560);
+}
 function openPaint() {
   if (wins.paint) { focusWin('paint'); return; }
   const box = h('div', 'pt');
@@ -2041,6 +2101,7 @@ function openPaint() {
   let tool = 'pencil', fg = '#000000', bg = '#ffffff', size = 2, fillMode = 0, zoom = 1, fontPx = 16;
   let sel = null, textBox = null, editTarget = 'fg', editSlot = null;
   const undo = [], redo = [];
+  let ptGid = null, ptBusy = false; /* 갤러리에 올린 그림 번호(있으면 덮어씀) */
   function snapNow() { return ctx.getImageData(0, 0, W, H); }
   function pushUndo() { undo.push(snapNow()); if (undo.length > 30) undo.shift(); redo.length = 0; }
   function doUndo() { commitSel(); const d = undo.pop(); if (d) { redo.push(snapNow()); ctx.putImageData(d, 0, 0); } }
@@ -2063,12 +2124,30 @@ function openPaint() {
     m.appendChild(b); m.appendChild(dd); mb.appendChild(m);
   }
   box.addEventListener('pointerdown', function (e) { if (!e.target.closest('.pt-m')) box.querySelectorAll('.pt-dd.on').forEach(function (n) { n.classList.remove('on'); }); });
-  function clearAll() { commitSel(); pushUndo(); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); }
+  function clearAll() { commitSel(); pushUndo(); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); ptGid = null; }
+  /* 시트 한 칸에 들어가게 줄여서 올림: PNG가 크면 webp/jpeg로, 그래도 크면 크기를 줄임 */
+  function ptEnc(c, max) { let u = c.toDataURL('image/png'); if (u.length <= max) return u;
+    const ts = ['image/webp', 'image/jpeg'], qs = [.92, .85, .75, .6, .45];
+    for (let i = 0; i < ts.length; i++) for (let j = 0; j < qs.length; j++) { u = c.toDataURL(ts[i], qs[j]); if (u.indexOf('data:' + ts[i]) === 0 && u.length <= max) return u; }
+    return ''; }
+  function ptShrink(k) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 0, c.width, c.height); return c; }
+  function saveGal() { commitText(); commitSel(); if (ptBusy) return;
+    const img = ptEnc(cv, 47000) || ptEnc(ptShrink(.7), 47000) || ptEnc(ptShrink(.5), 47000), th = ptEnc(ptShrink(150 / W), 11000);
+    if (!img || !th) { stL.textContent = '그림이 너무 복잡해서 못 올림.'; return; }
+    ptBusy = true; stL.textContent = '물삐 폴더에 저장하는 중...';
+    galCall(ptGid ? { act: 'gedit', id: ptGid, img: img, th: th } : { act: 'gadd', img: img, th: th }).then(function (r) {
+      if (r && r.ok) { ptGid = r.id || ptGid; stL.textContent = r.pub ? '물삐 폴더에 저장됨. 갤러리 폴더에 있음.' : '물삐 폴더에 저장됨. 물삐가 확인하면 갤러리에 공개됨.'; if (wins.gal && GAL_DRAW) GAL_DRAW(true); }
+      else if (r && r.err === 'none' && ptGid) { ptGid = null; stL.textContent = '원래 그림이 지워졌음. 한 번 더 누르면 새로 올라감.'; }
+      else stL.textContent = r && r.err === 'max' ? '한 사람이 30장까지임. 갤러리에서 지우고 다시 하셈.' : r && r.err === 'full' ? '갤러리가 꽉 참.' : '저장 실패. 다시 해보셈.';
+    }).catch(function () { stL.textContent = '연결 실패. 다시 해보셈.'; }).then(function () { ptBusy = false; });
+  }
+  PAINT_HOOK = { load: function (src, id) { const im = new Image(); im.onload = function () { commitText(); commitSel(); pushUndo(); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    const k = Math.min(W / im.width, H / im.height), w = Math.round(im.width * k), hh = Math.round(im.height * k); ctx.drawImage(im, Math.round((W - w) / 2), Math.round((H - hh) / 2), w, hh); ptGid = id || null; stL.textContent = '갤러리 그림 불러옴. 고치고 파일 > 물삐 폴더에 저장하기.'; }; im.src = src; } };
   function transform(fn) { commitSel(); pushUndo(); const src = document.createElement('canvas'); src.width = W; src.height = H;
     src.getContext('2d').putImageData(snapNow(), 0, 0); ctx.save(); fn(); ctx.drawImage(src, 0, 0); ctx.restore(); }
   function invert() { commitSel(); pushUndo(); const d = snapNow(); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 255 - d.data[i]; d.data[i + 1] = 255 - d.data[i + 1]; d.data[i + 2] = 255 - d.data[i + 2]; } ctx.putImageData(d, 0, 0); }
   function savePng() { commitSel(); cv.toBlob(function (b) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '물삐 그림.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); }); }
-  menu('파일(F)', [['새로 그리기', clearAll, 'Ctrl+N'], ['열기...', function () { opener.click(); }, 'Ctrl+O'], ['저장 (PNG)', savePng, 'Ctrl+S']]);
+  menu('파일(F)', [['새로 그리기', clearAll, 'Ctrl+N'], ['열기...', function () { opener.click(); }, 'Ctrl+O'], ['저장 (PNG)', savePng, 'Ctrl+S'], null, ['물삐 폴더에 저장하기', saveGal]]);
   menu('편집(E)', [['실행 취소', doUndo, 'Ctrl+Z'], ['다시 실행', doRedo, 'Ctrl+Y'], null, ['모두 선택', selectAll, 'Ctrl+A'], ['선택 영역 지우기', deleteSel, 'Del']]);
   menu('보기(V)', [['확대 x1', function () { setZoom(1); }], ['확대 x2', function () { setZoom(2); }], ['확대 x4', function () { setZoom(4); }]]);
   menu('이미지(I)', [
@@ -2314,7 +2393,7 @@ function openPaint() {
 
   setZoom(1);
   openWin('paint', '제목 없음 - 그림판', box, W + 104, true);
-  wins.paint.win.querySelector('.tb-btn.x').addEventListener('click', function () { document.removeEventListener('keydown', onKey); });
+  wins.paint.win.querySelector('.tb-btn.x').addEventListener('click', function () { document.removeEventListener('keydown', onKey); PAINT_HOOK = null; });
 }
 
 /* 글(워드) 창: 디자인만, 내용은 CONFIG.doc.text */
@@ -2753,6 +2832,7 @@ CONFIG.folders.forEach(function (f, i) { addItem(mL, FOLDER_SVG, f.name, '폴더
 addItem(mL, NOTE_SVG, '방명록', '메모장', openGuestbook);
 addItem(mL, DOC_SVG, (CONFIG.doc || {}).label || '글', '문서', openDoc);
 addItem(mL, PAINT_SVG, '그림판', '그림 그리기', openPaint);
+addItem(mL, FOLDER_SVG, '갤러리', '그림판 그림 모음', openGallery);
 addItem(mL, '<img class="pxi" alt="" src="' + WIZARD + '" style="image-rendering:auto;object-fit:contain">', '도우미', '마법사 아저씨', openAssistant);
 CONFIG.shortcuts.forEach(function (s) {
   addItem(mR, LINK_SVG, s.name, '새 탭에서 열기', function () { window.open(s.url, '_blank', 'noopener'); });
@@ -2797,6 +2877,11 @@ CONFIG.shortcuts.forEach(function (s) {
 (function () {
   const ic = h('div', 'icon'); ic.innerHTML = PAINT_SVG; ic.appendChild(h('div', 'label', '그림판'));
   bindOpen(ic, openPaint, function () { selectOnly(iconsEl, ic); });
+  iconsEl.appendChild(ic);
+})();
+(function () {
+  const ic = h('div', 'icon'); ic.innerHTML = FOLDER_SVG; ic.appendChild(h('div', 'label', '갤러리'));
+  bindOpen(ic, openGallery, function () { selectOnly(iconsEl, ic); });
   iconsEl.appendChild(ic);
 })();
 desk.addEventListener('pointerdown', function (e) {
