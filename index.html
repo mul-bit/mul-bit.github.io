@@ -3185,7 +3185,23 @@ function adminCharBtn(info, folder, c, idx) {
   ['나이', '키', '직업'].forEach(function (ph, i) { admEditable(spans[i], ph, 'c:' + c.name + ':tag', done, wid, joinTag);
     spans[i].addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); (spans[i + 1] || spans[i]).focus(); } }); });
   admEditable(p, '줄거리', 'c:' + c.name + ':intro', done, wid);
-  admEditable(hs, '#태그 #띄어쓰기로 #구분', 'c:' + c.name + ':hash', done, wid);
+  admEditable(hs, '태그: 단어 치고 스페이스 (# 알아서 붙음)', 'c:' + c.name + ':hash', done, wid);
+  /* 태그 칸: 단어를 치고 스페이스를 누르면 알아서 #이 붙음. 칸에서 나갈 때도 한 번 더 정리 */
+  hs.style.whiteSpace = 'pre-wrap';
+  const hashRaw = function () { return hs.innerText.replace(/\u00a0/g, ' ').replace(/[\n\r]+/g, ' '); };
+  const hashFix = function (keepSpace) {
+    const raw = hashRaw(), toks = raw.split(/\s+/).filter(function (x) { return x.replace(/#/g, ''); }).map(function (x) { return '#' + x.replace(/^#+/, ''); });
+    const out = toks.join(' ') + (keepSpace && toks.length ? ' ' : ''); if (out === raw) return;
+    hs.textContent = out;
+    if (keepSpace) { try { const r = document.createRange(); r.selectNodeContents(hs); r.collapse(false); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {} }
+    hs.dispatchEvent(new Event('input'));
+  };
+  hs.addEventListener('input', function (e) {
+    if (e.isComposing || !/\s$/.test(hashRaw())) return;
+    try { const s = window.getSelection(); if (!s.rangeCount || !s.isCollapsed) return; const r = document.createRange(); r.selectNodeContents(hs); r.setStart(s.focusNode, s.focusOffset); if (r.toString().replace(/\s/g, '')) return; } catch (e2) { return; } /* 커서가 맨 끝일 때만 */
+    hashFix(true);
+  });
+  hs.addEventListener('blur', function () { hashFix(false); });
 }
 function adminNoteBtn(nb, it, name) {
   if (!ADMIN_PW || !name) return;
