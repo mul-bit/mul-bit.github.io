@@ -1378,6 +1378,11 @@
   .gal-pic { background:#fff; border:1px solid #000; min-height:160px; display:flex; align-items:center; justify-content:center; color:#888; font-size:12px !important; }
   .gal-pic img { width:100%; height:auto; }
   .gal-foot { display:flex; align-items:center; gap:6px; padding-top:9px; flex-wrap:wrap; } .gal-msg { flex:1; min-width:80px; font-size:11px !important; color:#555; }
+  .dy-tx { white-space:pre-wrap; } .dy-img { margin:10px 0; text-align:center; min-height:48px; color:#999; font-size:12px !important; line-height:48px; white-space:normal; }
+  .dy-img img { display:block; max-width:100%; height:auto; margin:0 auto; -webkit-user-drag:none; user-select:none; -webkit-touch-callout:none; } .dy-vb > :first-child { margin-top:0; } .dy-vb > :last-child { margin-bottom:0; }
+  .dy-picrow { display:flex; align-items:center; gap:8px; margin:6px 0 2px; } .dy-picrow .xp-btn { flex:none; white-space:nowrap; }
+  .dy-row.pin { background:#fff6c4; font-weight:700; border-bottom:1px solid #d8c96a; } .dy-row.pin.on { background:var(--th,#000080); }
+  .dy-pin { flex:none; background:#000; color:#fff; font-size:10px !important; padding:0 5px; line-height:16px; } .dy-row.on .dy-pin { background:#fff; color:#000; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -3277,6 +3282,7 @@ function applyCfg(map) {
       if (m[2] === 'hash') c.hash = v.split(/\s+/).filter(Boolean); else c[m[2]] = v; }
     else if (k.indexOf('t:') === 0) { CONFIG.trashNotes = CONFIG.trashNotes || {}; CONFIG.trashNotes[k.slice(2)] = v; }
     else if (k === 'newsel') { try { const o = JSON.parse(v), U = CONFIG.update = CONFIG.update || {}; if (o && typeof o === 'object') { U.newChars = [].concat(o.c || []); U.newTrash = [].concat(o.t || []); U.newSongs = [].concat(o.s || []); U.newDiary = [].concat(o.d || []); U.nv = String(o.at || ''); } } catch (e) {} }
+    else if (k === 'dpin') { try { const o = JSON.parse(v); if (o && typeof o === 'object' && CONFIG.diary) CONFIG.diary.pin = o; } catch (e) {} }
     else if (k === 'updlog') CONFIG.updlog = v; else if (k === 'updlogAt') CONFIG.updlogAt = v;
     else if (k === 'notice') CONFIG.notice = v; else if (k === 'marquee') CONFIG.marquee = v; else if (k === 'doc') { CONFIG.doc = CONFIG.doc || {}; CONFIG.doc.text = v; } });
 }
@@ -3494,7 +3500,7 @@ setTimeout(function () { if (!hideToday('notice')) openNotice(); ulogFirst(); },
 /* ===== 구구절절 (제작일기): 탭 3개, 글은 구글 시트 "일기"에 쌓임. 읽기는 누구나, 쓰기·고치기·지우기는 비번 ===== */
 CONFIG.trashOnly = ['이필원과 무명']; /* 캐릭터 폴더에선 뺐지만 휴지통의 폐기 설정은 남겨 둠 */
 CONFIG.diary = { title: '구구절절',
-  tabs: [ { k: 'p', name: '제작자 로그', sign: '제작자의 캐릭터 플레이 로그', nw: true, heart: '#000', search: true, viewer: true }, { k: 'd', name: '캐릭터 덕질', sign: '알고 하면 더 짜릿한 캐릭터의 설정과 의미들', nw: true, heart: '#000', search: true, viewer: true }, { k: 'm', name: '나의 일기', sign: '굉장히 사적인 제작 관련 혼잣말들', signBg: '#ffe600', signFg: '#000', signLow: true, nw: true, heart: '#e0115f', viewer: true } ],
+  tabs: [ { k: 'p', name: '제작자 로그', sign: '제작자의 캐릭터 플레이 로그', nw: true, heart: '#000', search: true, viewer: true }, { k: 'd', name: '캐릭터 덕질', pic: true, sign: '알고 하면 더 짜릿한 캐릭터의 설정과 의미들', nw: true, heart: '#000', search: true, viewer: true }, { k: 'm', name: '나의 일기', sign: '굉장히 사적인 제작 관련 혼잣말들', signBg: '#ffe600', signFg: '#000', signLow: true, nw: true, heart: '#e0115f', viewer: true } ],
   img: { p: 'd_p.webp', d: 'd_d.webp', m: 'd_m2.webp' } };
 const DIARY_SVG = '<img class="pxi" alt="" draggable="false" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABDUlEQVR42u2XyQ2EMAxFbUQhHCgkdbgaikHUkUI4QCV/LkPElsHZBo0GS0ggGf7zlgSix/7duNB3odWpSkUGgKZpuvSr8usCIS/UGYWJiGieZ/o2AAA4YU3a3z3CqQCbqJXC66YEEXGdohwYdZYSxKT7kPYYgJR0H9L+CQC+mc6RblUJxnHcPLdtmxJ1OEDf9wenUuJFl+KfAVBNgbXW3RtjygJ0XaeCyQXCIfu7D24PY4xxo9s0zVoH+3uOOWRcgXgA9osQiIiDmlBEHMAZhLV20y+abAdPgYhsQO4eQ46EcOXQAmCJ2gcRCMJJJ6JhGPY15XdJcPdKyKWO+lguEYFv2z7zV/hm+fF4LNpebL6dfPt1MdoAAAAASUVORK5CYII=">';
 const DY_HEART = '<svg class="dy-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
@@ -3550,17 +3556,52 @@ function dySend(data, msg, btn) {
     msg.textContent = r && r.err === 'pw' ? '비밀번호가 틀렸습니다. 창을 닫고 다시 누르세요.' : r && r.err === 'none' ? '이미 없는 글입니다.' : '안 됐습니다. 다시 눌러 보세요.'; btn.disabled = false;
   }).catch(function () { msg.textContent = '연결이 안 됩니다. 다시 눌러 보세요.'; btn.disabled = false; });
 }
+/* 글 속 사진: 본문에 [사진:번호] 한 줄이 사진 자리. 올릴 때 브라우저에서 새로 구워(메타 없음) 서버 시트에 쪼개 넣고, 볼 때 번호로 받아옴 */
+const DY_PIC_RE = /^\s*\[사진:([a-z0-9]{6,20})\]\s*$/, DIMG = {};
+function dyImgGet(id) { if (!DIMG[id]) DIMG[id] = gbCall({ act: 'dimg', id: id }).then(function (r) { if (!r || !r.ok || !/^data:image\/(png|webp|jpeg);base64,/.test(r.img || '')) throw new Error('x'); return r.img; }); DIMG[id].catch(function () { delete DIMG[id]; }); return DIMG[id]; }
+function dyBody(body, text) {
+  body.textContent = ''; let buf = [];
+  const flush = function () { if (!buf.length) return; const t = buf.join('\n'); if (t.replace(/\s/g, '')) body.appendChild(h('div', 'dy-tx', t.replace(/^\n+|\n+$/g, ''))); buf = []; };
+  text.split('\n').forEach(function (line) { const m = line.match(DY_PIC_RE);
+    if (!m) { buf.push(line); return; }
+    flush(); const fr = h('div', 'dy-img', '사진 불러오는 중...'); body.appendChild(fr);
+    dyImgGet(m[1]).then(function (src) { fr.textContent = ''; const im = h('img'); im.alt = ''; im.src = src; galNoSave(im); fr.appendChild(im); }).catch(function () { fr.textContent = '사진을 못 불러옴'; });
+  });
+  flush();
+}
+function dyPicEnc(file) { return new Promise(function (res, rej) {
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('img')); };
+  im.onload = function () {
+    const k = Math.min(1, 1000 / im.width, 2000 / im.height), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    const ts = ['image/webp', 'image/jpeg'], qs = [.86, .8, .72, .62, .5, .38];
+    for (let i = 0; i < ts.length; i++) for (let j = 0; j < qs.length; j++) { const u = c.toDataURL(ts[i], qs[j]); if (u.indexOf('data:' + ts[i]) === 0 && u.length <= 600000) { res(u); return; } }
+    rej(new Error('big'));
+  };
+  im.src = url; }); }
 function openDyWrite(post) {
   const box = h('div', 'adm'); let tab = post ? post.tab : DIARY_TAB;
+  const picRow = h('div', 'dy-picrow');
   if (!post) { box.appendChild(h('label', null, '어디에 쓸까')); const pick = h('div', 'dy-pick');
     CONFIG.diary.tabs.forEach(function (t) { const b = h('button', 'xp-btn' + (t.k === tab ? ' on' : ''), t.name); b.type = 'button';
-      b.addEventListener('click', function () { tab = t.k; Array.prototype.forEach.call(pick.children, function (x) { x.classList.toggle('on', x === b); }); }); pick.appendChild(b); });
+      b.addEventListener('click', function () { tab = t.k; Array.prototype.forEach.call(pick.children, function (x) { x.classList.toggle('on', x === b); }); picRow.style.display = dyTab(tab).pic ? '' : 'none'; }); pick.appendChild(b); });
     box.appendChild(pick); }
   const nl = post ? post.text.indexOf('\n') : -1;
   box.appendChild(h('label', null, post ? '제목 (' + dyTab(post.tab).name + ')' : '제목'));
   const ti = document.createElement('input'); ti.type = 'text'; ti.className = 'dy-ti'; ti.maxLength = 80; ti.value = post ? (nl < 0 ? post.text : post.text.slice(0, nl)) : ''; ti.setAttribute('autocomplete', 'off'); ti.spellcheck = true; ti.lang = 'ko'; box.appendChild(ti);
   box.appendChild(h('label', null, (post ? post.tab : DIARY_TAB) === 'p' ? '내용 (플레이 로그 통째로 붙여넣기)' : '내용 (안 써도 됨)'));
   const ta = document.createElement('textarea'); ta.rows = (post ? post.tab : DIARY_TAB) === 'p' ? 14 : 8; ta.maxLength = 44000; ta.value = post && nl >= 0 ? post.text.slice(nl + 1) : ''; ta.spellcheck = true; ta.lang = 'ko'; box.appendChild(ta);
+  /* 사진 넣기: 커서 자리에 [사진:번호] 줄을 넣음. 그 줄을 옮기면 사진 자리도 옮겨짐 */
+  (function () { const pb = h('button', 'xp-btn', '사진 넣기'), pm = h('span', 'adm-msg', '커서 있는 자리에 들어감'), fi = document.createElement('input'); pb.type = 'button'; fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none';
+    pb.addEventListener('click', function () { fi.value = ''; fi.click(); });
+    fi.addEventListener('change', function () { const file = fi.files && fi.files[0]; if (!file) return; pb.disabled = true; pm.textContent = '사진 굽는 중...';
+      dyPicEnc(file).then(function (u) { pm.textContent = '사진 올리는 중...'; return gbCall({ act: 'dimgadd', pw: DIARY_PW || ADMIN_PW || '', img: u }).then(function (r) { if (!r || !r.ok || !r.id) throw new Error(r && r.err === 'pw' ? 'pw' : r && r.err === 'full' ? 'full' : 'x'); DIMG[r.id] = Promise.resolve(u); return r.id; }); })
+        .then(function (id) { const v = ta.value, at = typeof ta.selectionStart === 'number' ? ta.selectionStart : v.length, a = v.slice(0, at), b = v.slice(ta.selectionEnd == null ? at : ta.selectionEnd), tag = (a && !/\n$/.test(a) ? '\n' : '') + '[사진:' + id + ']\n';
+          ta.value = a + tag + b.replace(/^\n/, ''); const p = (a + tag).length; try { ta.focus(); ta.setSelectionRange(p, p); } catch (e) {} pm.textContent = '사진 들어감. [사진:…] 줄이 사진 자리임'; })
+        .catch(function (e) { pm.textContent = e.message === 'pw' ? '비번이 틀림' : e.message === 'full' ? '사진 칸이 꽉 참' : e.message === 'big' ? '사진이 너무 큼' : e.message === 'img' ? '사진 파일이 아님' : '사진 올리기 실패. 다시 해보셈'; })
+        .then(function () { pb.disabled = false; fi.value = ''; }); });
+    picRow.appendChild(pb); picRow.appendChild(pm); picRow.appendChild(fi); picRow.style.display = dyTab(tab) && dyTab(tab).pic ? '' : 'none'; box.appendChild(picRow); })();
   box.appendChild(h('div', 'adm-msg', '목록엔 "날짜 시간 : 제목"으로 뜸. 날짜랑 시간은 올릴 때 알아서 붙음.'));
   const row = h('div', 'adm-row'), msg = h('div', 'adm-msg'), ok = h('button', 'xp-btn', post ? '고치기' : '올리기'); ok.type = 'button'; row.appendChild(msg); row.appendChild(ok); box.appendChild(row);
   ok.addEventListener('click', function () { const tt = ti.value.replace(/\s+/g, ' ').trim(), bd = ta.value.replace(/\s+$/, ''); if (!tt) { msg.textContent = '제목이 비었습니다.'; return; } const v = tt + (bd.trim() ? '\n' + bd : '');
@@ -3642,7 +3683,7 @@ function dyRxBox(r, box) {
 function openDyView(r) {
   const nl = r.text.indexOf('\n'), title = nl < 0 ? r.text : r.text.slice(0, nl), box = h('div', 'dy dy-view');
   box.appendChild(h('div', 'dy-vh', dyStamp(r.t) + ' : ' + title));
-  const body = h('div', 'dy-vb', nl < 0 ? '' : r.text.slice(nl + 1)); if (nl < 0) { body.classList.add('empty'); body.textContent = '내용 없음'; }
+  const body = h('div', 'dy-vb', ''); if (nl < 0) { body.classList.add('empty'); body.textContent = '내용 없음'; } else dyBody(body, r.text.slice(nl + 1));
   box.appendChild(body);
   const foot = h('div', 'dy-foot'), x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('dlog'); }); foot.appendChild(dyRxBox(r, box)); foot.appendChild(x); box.appendChild(foot);
   if (wins.dlog) closeWin('dlog');
@@ -3658,6 +3699,13 @@ function openDiary() {
   btn('글쓰기', function () { dyNeedPw(function () { openDyWrite(null); }); });
   btn('고치기', function () { const p = cur(); if (!p) { hint.textContent = '글부터 고르셈'; return; } dyNeedPw(function () { openDyWrite(p); }); });
   btn('지우기', function () { const p = cur(); if (!p) { hint.textContent = '글부터 고르셈'; return; } dyNeedPw(function () { openDyDel(p); }); });
+  /* 공지 고정: 탭마다 글 하나를 목록 맨 위에 붙여 둠 (설정 시트에 저장, 비번 필요) */
+  const pinB = h('button', 'xp-btn', '공지 고정'); pinB.type = 'button'; side.appendChild(pinB);
+  pinB.addEventListener('click', function () { const p = cur(); if (!p) { hint.textContent = '글부터 고르셈'; return; }
+    dyNeedPw(function () { const pin = Object.assign({}, D.pin || {}), off = pin[p.tab] === p.id; if (off) delete pin[p.tab]; else pin[p.tab] = p.id; const items = { dpin: JSON.stringify(pin) };
+      pinB.disabled = true; hint.textContent = '저장 중...';
+      gbCall({ act: 'cfgset', pw: DIARY_PW || ADMIN_PW || '', data: JSON.stringify(items) }).then(function (r) { if (!r || !r.ok) throw new Error('x'); applyCfg(items); cfgCache(items); hint.textContent = off ? '공지 내림' : '공지로 고정함'; })
+        .catch(function () { hint.textContent = '저장 실패'; }).then(function () { pinB.disabled = false; if (wins.diary) draw(); else openDiary(); }); }); });
   side.appendChild(hint);
   /* 제작자 로그 탭: 캐 이름(이나 아무 글자)으로 목록을 걸러 봄 */
   const qw = h('div', 'dy-qw'), q = document.createElement('input'); q.type = 'search'; q.className = 'dy-q'; q.placeholder = '캐 이름 검색'; q.setAttribute('autocomplete', 'off'); q.value = DIARY_Q; qw.appendChild(q);
@@ -3681,11 +3729,13 @@ function openDiary() {
     lab.textContent = T.name + ':';
     qw.style.display = T.search ? '' : 'none';
     const kw = T.search ? DIARY_Q.replace(/\s+/g, ' ').trim().toLowerCase() : '';
-    const rows = DIARY.filter(function (r) { return r.tab === DIARY_TAB && (!kw || r.text.toLowerCase().indexOf(kw) >= 0); }).sort(function (a, b) { return b.t - a.t; });
+    const pinId = (D.pin || {})[DIARY_TAB] || ''; pinB.textContent = DIARY_SEL && DIARY_SEL === pinId ? '공지 해제' : '공지 고정';
+    const rows = DIARY.filter(function (r) { return r.tab === DIARY_TAB && (!kw || r.text.toLowerCase().indexOf(kw) >= 0); }).sort(function (a, b) { return ((b.id === pinId) - (a.id === pinId)) || (b.t - a.t); });
     list.textContent = '';
     if (!rows.length) list.appendChild(h('div', 'dy-none', kw ? '"' + DIARY_Q.trim() + '" 들어간 글 없음' : '아직 글이 없음'));
     rows.forEach(function (r) {
-      const row = h('div', 'dy-row' + (r.id === DIARY_SEL ? ' on' : ''));
+      const row = h('div', 'dy-row' + (r.id === DIARY_SEL ? ' on' : '') + (r.id === pinId ? ' pin' : ''));
+      if (r.id === pinId) row.appendChild(h('span', 'dy-pin', '공지'));
       if (dyNew(r)) row.appendChild(h('span', 'dy-new', 'NEW!'));
       row.appendChild(h('span', 'dy-t', dyStamp(r.t) + ' : ' + r.text.split('\n')[0]));
       row.addEventListener('click', function () { DIARY_SEL = r.id; if (!DREAD[r.id] || isNew('d', r.id)) { markSeen('d', r.id); DREAD[r.id] = 1; try { localStorage.setItem('mb_dread', JSON.stringify(DREAD)); } catch (e) {} refreshNew(); } draw(); if (T.viewer) openDyView(r); });
