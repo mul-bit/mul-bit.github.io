@@ -1316,6 +1316,9 @@
   .dy-swi { display:flex; align-items:center; gap:9px; width:100%; min-height:40px; padding:6px 10px; background:#fff; border:none; border-bottom:1px solid #ddd; font-size:13.5px !important; color:#000; text-align:left; cursor:pointer; }
   .dy-swi i { flex:none; width:22px; height:22px; border:1px solid #000; }
   .dy-swi.on { font-weight:700 !important; background:#eceadb; }
+  .dy-row .dy-t { flex:1; min-width:0; }
+  .dy-read .dy-rd { font-size:13.5px !important; font-weight:700 !important; color:#000 !important; margin-bottom:8px !important; padding-bottom:6px; border-bottom:1px solid #ccc; white-space:normal; }
+  .adm input.dy-ti { letter-spacing:0; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -3304,7 +3307,7 @@ setTimeout(function () { if (!hideToday('notice')) openNotice(); openUpdLog(); }
 CONFIG.diary = { title: '구구절절',
   tabs: [ { k: 'p', name: '캐릭터 계획', nw: true, heart: '#000' }, { k: 'd', name: '캐릭터 덕질', nw: true, heart: '#000' }, { k: 'm', name: '나의 일기', nw: false, heart: '#e0115f' } ],
   img: { p: 'd_p.webp', d: 'd_d.webp', m: 'd_m2.webp' } };
-const DIARY_SVG = '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="14" fill="#000080"/><rect x="3" y="1" width="2" height="14" fill="#000"/><rect x="13" y="2" width="1" height="13" fill="#fff"/><rect x="5" y="15" width="9" height="1" fill="#888"/><rect x="7" y="5" width="2" height="1" fill="#fff"/><rect x="10" y="5" width="2" height="1" fill="#fff"/><rect x="6" y="6" width="7" height="2" fill="#fff"/><rect x="7" y="8" width="5" height="1" fill="#fff"/><rect x="8" y="9" width="3" height="1" fill="#fff"/><rect x="9" y="10" width="1" height="1" fill="#fff"/><rect x="10" y="12" width="2" height="4" fill="#e0115f"/></svg>';
+const DIARY_SVG = '<img class="pxi" alt="" draggable="false" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABCklEQVR42u1W2w2DMAy0UUdhDzKHpwm7IOaAPdjl+hOiUJI2hgQ+iiUkkEzu7JwfRI/9u3Glc5GL09SKDAAB+OnXlMfNQA3sVRCYiIjmeaZLCazISmCsumhKpFsbtQPH4Qxo77mkCHECHGcIwNmRdO/S/k2ESNX0CWBdFSzLsvlu27YaeJTAMAyXzoKGbrbbCWT1gWma/Lsxpi4Ba+1PMl3XVSMQndvWWuSQq72QIOwLofV9v7keY4z3YeawCfHnQFKJUET8oe7g3fWEeskJVl0FIuKJ3F6GHEuDch/IHcdIRe1IaEXKWhFuCIzjmPp3J9RAhJd0Qq616mN9RASpsR3zz/Att908dsTeIvB8WwJXd5IAAAAASUVORK5CYII=">';
 const DY_HEART = '<svg class="dy-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
 let DIARY = []; try { DIARY = JSON.parse(localStorage.getItem('mb_diary') || '[]') || []; } catch (e) { DIARY = []; }
 let DREAD = {}; try { DREAD = JSON.parse(localStorage.getItem('mb_dread') || '{}') || {}; } catch (e) { DREAD = {}; }
@@ -3357,18 +3360,21 @@ function openDyWrite(post) {
     CONFIG.diary.tabs.forEach(function (t) { const b = h('button', 'xp-btn' + (t.k === tab ? ' on' : ''), t.name); b.type = 'button';
       b.addEventListener('click', function () { tab = t.k; Array.prototype.forEach.call(pick.children, function (x) { x.classList.toggle('on', x === b); }); }); pick.appendChild(b); });
     box.appendChild(pick); }
-  box.appendChild(h('label', null, post ? '글 고치기 (' + dyTab(post.tab).name + ')' : '글'));
-  const ta = document.createElement('textarea'); ta.rows = 9; ta.maxLength = 6000; ta.value = post ? post.text : ''; ta.spellcheck = true; ta.lang = 'ko'; box.appendChild(ta);
-  box.appendChild(h('div', 'adm-msg', '첫 줄이 목록에 뜨는 제목. 날짜랑 시간은 알아서 붙음.'));
+  const nl = post ? post.text.indexOf('\n') : -1;
+  box.appendChild(h('label', null, post ? '제목 (' + dyTab(post.tab).name + ')' : '제목'));
+  const ti = document.createElement('input'); ti.type = 'text'; ti.className = 'dy-ti'; ti.maxLength = 80; ti.value = post ? (nl < 0 ? post.text : post.text.slice(0, nl)) : ''; ti.setAttribute('autocomplete', 'off'); ti.spellcheck = true; ti.lang = 'ko'; box.appendChild(ti);
+  box.appendChild(h('label', null, '내용 (안 써도 됨)'));
+  const ta = document.createElement('textarea'); ta.rows = 8; ta.maxLength = 5900; ta.value = post && nl >= 0 ? post.text.slice(nl + 1) : ''; ta.spellcheck = true; ta.lang = 'ko'; box.appendChild(ta);
+  box.appendChild(h('div', 'adm-msg', '목록엔 "날짜 시간 : 제목"으로 뜸. 날짜랑 시간은 올릴 때 알아서 붙음.'));
   const row = h('div', 'adm-row'), msg = h('div', 'adm-msg'), ok = h('button', 'xp-btn', post ? '고치기' : '올리기'); ok.type = 'button'; row.appendChild(msg); row.appendChild(ok); box.appendChild(row);
-  ok.addEventListener('click', function () { const v = ta.value.replace(/\s+$/, ''); if (!v.trim()) { msg.textContent = '글이 비었습니다.'; return; }
+  ok.addEventListener('click', function () { const tt = ti.value.replace(/\s+/g, ' ').trim(), bd = ta.value.replace(/\s+$/, ''); if (!tt) { msg.textContent = '제목이 비었습니다.'; return; } const v = tt + (bd.trim() ? '\n' + bd : '');
     dySend(post ? { act: 'dedit', id: post.id, text: v } : { act: 'dadd', tab: tab, text: v }, msg, ok); });
   if (wins.dwrite) closeWin('dwrite');
-  openWin('dwrite', post ? '구구절절 - 고치기' : '구구절절 - 글쓰기', box, 380, true, true); try { ta.focus(); } catch (e) {}
+  openWin('dwrite', post ? '구구절절 - 고치기' : '구구절절 - 글쓰기', box, 380, true, true); try { ti.focus(); } catch (e) {}
 }
 function openDyDel(post) {
   const box = h('div', 'adm'); box.appendChild(h('div', null, '이 글 지움? 지우면 못 살림.'));
-  box.appendChild(h('div', 'adm-msg', dyStamp(post.t) + '  ' + post.text.split('\n')[0].slice(0, 40)));
+  box.appendChild(h('div', 'adm-msg', dyStamp(post.t) + ' : ' + post.text.split('\n')[0].slice(0, 40)));
   const row = h('div', 'adm-row'), msg = h('div', 'adm-msg'), no = h('button', 'xp-btn', 'ㄴㄴ'), ok = h('button', 'xp-btn', 'ㅇㅇ 지움'); no.type = ok.type = 'button';
   row.appendChild(msg); row.appendChild(no); row.appendChild(ok); box.appendChild(row);
   no.addEventListener('click', function () { closeWin('dwrite'); }); ok.addEventListener('click', function () { dySend({ act: 'ddel', id: post.id }, msg, ok); });
@@ -3401,12 +3407,12 @@ function openDiary() {
     rows.forEach(function (r) {
       const row = h('div', 'dy-row' + (r.id === DIARY_SEL ? ' on' : ''));
       if (dyNew(r)) row.appendChild(h('span', 'dy-new', 'NEW!'));
-      row.appendChild(h('span', 'dy-d', dyStamp(r.t))); row.appendChild(h('span', 'dy-t', r.text.split('\n')[0]));
+      row.appendChild(h('span', 'dy-t', dyStamp(r.t) + ' : ' + r.text.split('\n')[0]));
       row.addEventListener('click', function () { DIARY_SEL = r.id; if (!DREAD[r.id]) { DREAD[r.id] = 1; try { localStorage.setItem('mb_dread', JSON.stringify(DREAD)); } catch (e) {} refreshNew(); } draw(); });
       list.appendChild(row);
     });
     const p = cur(); read.textContent = ''; read.classList.toggle('empty', !p);
-    if (p && p.tab === DIARY_TAB) { read.appendChild(h('span', 'dy-rd', dyStamp(p.t))); read.appendChild(document.createTextNode(p.text)); }
+    if (p && p.tab === DIARY_TAB) { const pn = p.text.indexOf('\n'); read.appendChild(h('span', 'dy-rd', dyStamp(p.t) + ' : ' + (pn < 0 ? p.text : p.text.slice(0, pn)))); if (pn >= 0) read.appendChild(document.createTextNode(p.text.slice(pn + 1))); }
     else { read.classList.add('empty'); read.textContent = rows.length ? '글을 누르면 여기에 펼쳐짐' : ''; }
   }
   const x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('diary'); });
