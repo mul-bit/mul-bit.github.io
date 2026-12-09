@@ -1241,6 +1241,23 @@
     letter-spacing:0 !important; -webkit-font-smoothing:antialiased !important; -moz-osx-font-smoothing:grayscale !important; text-rendering:optimizeLegibility; }
   .notice .page { font-size:14.5px !important; line-height:1.85 !important; font-weight:500; color:#111; }
   .notice .upd b { font-weight:800 !important; }
+
+  /* 관리자 모드: 그 자리에서 바로 고치는 칸 */
+  .adm-ed { outline:1px dashed #e8102e; outline-offset:2px; cursor:text; min-height:1.4em; -webkit-user-select:text !important; user-select:text !important; }
+  .adm-ed:focus { outline:2px solid #e8102e; background:#fffbe6; }
+  .tnote.adm-ed:focus { background:#1a1a1a; }
+  .adm-ed:empty::before { content:attr(data-ph); color:#999; }
+  .viewer .hashes-ed { margin-top:auto; font-size:13px; font-weight:700; color:#000080; font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important; letter-spacing:0 !important; }
+  .adm-st { font-size:11px; color:#b3261e; min-height:14px; margin-top:4px; }
+  .tnote-adm { background:#000; } .tnote-adm .adm-st { padding:0 14px 10px; color:#ff8a8a; margin:0; }
+
+  /* 관리자 토글: 관리자 모드일 때만 구름 옆에 보임 */
+  #admTg { display:none; position:absolute; right:214px; top:34px; z-index:3; align-items:center; gap:6px; padding:4px 8px 4px 6px; cursor:pointer; border:none; background:var(--face, #ece9d8); color:#000; font-size:12px; font-weight:700;
+    box-shadow: inset -1px -1px 0 #404040, inset 1px 1px 0 #fff, inset -2px -2px 0 #808080, 2px 2px 0 rgba(0,0,0,.35); }
+  body.admin #admTg { display:flex; }
+  #admTg i { position:relative; width:30px; height:14px; background:#1fae3a; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #fff; display:block; }
+  #admTg i::after { content:""; position:absolute; right:1px; top:1px; width:12px; height:12px; background:#fff; box-shadow: inset -1px -1px 0 #808080, 0 0 0 1px #000; }
+  @media (max-width:560px) { #admTg { right:114px; top:30px; padding:3px 6px 3px 5px; } }
 </style>
 </head>
 <body>
@@ -3008,7 +3025,7 @@ let ADMIN_PW = null; const ADMIN_EDITS = { c: {}, t: {} };
 function autoLogText() { const U = CONFIG.update || {}; if (!U.v) return ''; const L = ['v' + U.v + ' 업데이트  ' + (U.date || '')], cnt = [];
   if ((U.newChars || []).length) cnt.push('캐릭터 ' + U.newChars.length + '명'); if ((U.newTrash || []).length) cnt.push('폐기설정 ' + U.newTrash.length + '개'); if ((U.newSongs || []).length) cnt.push('플리 ' + U.newSongs.length + '곡');
   if (cnt.length) L.push('+ ' + cnt.join(' / ')); if ((U.updChars || []).length) L.push('+ 캐릭터칸 업데이트 ' + U.updChars.length + '개'); (U.notes || []).forEach(function (n) { L.push('+ ' + n); }); return L.join('\n'); }
-function adminOff() { ADMIN_PW = null; ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; document.body.classList.remove('admin'); ['adminp', 'admlog', 'cedit', 'tedit'].forEach(closeWin); }
+function adminOff() { ADMIN_PW = null; ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; document.body.classList.remove('admin'); Object.keys(wins).forEach(function (k) { if (k === 'adminp' || k === 'admlog' || k === 'tnote' || k.indexOf('c:') === 0) closeWin(k); }); }
 function openAdminLog() {
   const box = h('div', 'adm'); let txt = CONFIG.updlog || autoLogText();
   const nc = Object.keys(ADMIN_EDITS.c).length, nt = Object.keys(ADMIN_EDITS.t).length, add = [];
@@ -3058,30 +3075,41 @@ function openAdmin() {
 }
 function openAdminPanel() {
   const box = h('div', 'adm');
-  box.appendChild(h('div', 'adm-tip', '관리자 모드 켜짐. 캐릭터 창과 폐기설정 창을 열면 [수정] 버튼이 보입니다. 아래는 안내장·전광판·글 창 문구.'));
+  box.appendChild(h('div', 'adm-tip', '관리자 모드 켜짐. 캐릭터 창이나 폐기설정 창을 열고 글을 누르면 그 자리에서 바로 고칠 수 있습니다. 끌 때는 구름 옆 토글. 아래는 안내장·전광판·글 창 문구.'));
   const n = admField(box, '안내장', CONFIG.notice, true, 8); const q = admField(box, '전광판', CONFIG.marquee, false); const d = admField(box, '글 창', (CONFIG.doc || {}).text, true, 7);
   admFoot(box, function (msg) { return cfgSave({ notice: n.value, marquee: q.value, doc: d.value }, msg); });
-  const off = h('button', 'xp-btn', '업데이트 일지 쓰기 / 관리자 모드 끄기'); off.type = 'button'; off.addEventListener('click', openAdminLog); box.appendChild(off);
+  const off = h('button', 'xp-btn', '업데이트 일지 쓰기'); off.type = 'button'; off.addEventListener('click', openAdminLog); box.appendChild(off);
   openWin('adminp', '관리자 모드', box, 460, true, true);
 }
+function admEditable(el, ph, getKeyVal, st) {
+  /* 관리자 모드에서 글을 그 자리에서 바로 고침: 칸을 누르고 타이핑, 칸 밖을 누르면 저장 */
+  el.contentEditable = 'plaintext-only'; if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+  el.classList.add('adm-ed'); el.setAttribute('data-ph', ph); el.spellcheck = false;
+  let last = el.innerText.replace(/\s+$/, '');
+  el.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { el.innerText = last; el.blur(); } });
+  el.addEventListener('blur', function () { const v = el.innerText.replace(/\u00a0/g, ' ').replace(/\s+$/, ''); if (v === last) return; const kv = getKeyVal(v); const o = {}; o[kv[0]] = v;
+    cfgSave(o, st).then(function (ok) { if (ok) { last = v; if (kv[1]) kv[1](v); } }); });
+}
 function adminCharBtn(info, folder, c, idx) {
-  if (!ADMIN_PW) return; const b = h('button', 'xp-btn adm-edit', '수정'); b.type = 'button'; info.appendChild(b);
-  b.addEventListener('click', function () {
-    const box = h('div', 'adm');
-    const t = admField(box, '윗줄 (나이ㅣ키ㅣ직업)', c.tag, false); const i = admField(box, '줄거리', c.intro, true, 9); const hs = admField(box, '태그 (띄어쓰기로 구분)', (c.hash || []).join(' '), false);
-    admFoot(box, function (msg) { const it = {}; it['c:' + c.name + ':tag'] = t.value.trim(); it['c:' + c.name + ':intro'] = i.value.replace(/\s+$/, ''); it['c:' + c.name + ':hash'] = hs.value.trim();
-      return cfgSave(it, msg).then(function (ok) { if (ok) { ADMIN_EDITS.c[c.name] = 1; closeWin('cedit'); openChar(folder, c, idx); } }); });
-    openWin('cedit', c.name + ' 수정', box, 520, true, true);
-  });
+  if (!ADMIN_PW) return;
+  let tag = info.querySelector('.tag'); if (!tag) { tag = h('div', 'tag', ''); info.insertBefore(tag, info.querySelector('p')); }
+  const p = info.querySelector('p'); let hs = info.querySelector('.hashes'); if (hs) hs.remove();
+  hs = h('div', 'hashes-ed', (c.hash || []).join(' ')); const st = h('div', 'adm-st', '칸을 눌러서 바로 고치세요. 칸 밖을 누르면 저장됩니다.');
+  const link = info.querySelector('a.xp-btn'); info.insertBefore(hs, link); info.insertBefore(st, link);
+  const done = function () { ADMIN_EDITS.c[c.name] = 1; };
+  admEditable(tag, '나이ㅣ키ㅣ직업', function () { return ['c:' + c.name + ':tag', done]; }, st);
+  admEditable(p, '줄거리', function () { return ['c:' + c.name + ':intro', done]; }, st);
+  admEditable(hs, '#태그 #띄어쓰기로 #구분', function () { return ['c:' + c.name + ':hash', done]; }, st);
 }
 function adminNoteBtn(nb, it, name) {
-  if (!ADMIN_PW || !name) return; const b = h('button', 'xp-btn adm-edit', '수정'); b.type = 'button'; nb.appendChild(b);
-  b.addEventListener('click', function () {
-    const box = h('div', 'adm'); const t = admField(box, name + ' 폐기설정', (CONFIG.trashNotes || {})[name] || '', true, 14);
-    admFoot(box, function (msg) { const o = {}; o['t:' + name] = t.value; return cfgSave(o, msg).then(function (ok) { if (ok) { ADMIN_EDITS.t[name] = 1; it.say = t.value || '아직 버린 설정이 없습니다.'; closeWin('tedit'); } }); });
-    openWin('tedit', name + ' 폐기설정 수정', box, 520, true, true);
-  });
+  if (!ADMIN_PW || !name) return;
+  nb.textContent = (CONFIG.trashNotes || {})[name] || ''; const st = h('div', 'adm-st', '글을 눌러서 바로 고치세요. 글 밖을 누르면 저장됩니다.');
+  const wrap = h('div', 'tnote-adm'); setTimeout(function () { if (nb.parentNode) { nb.parentNode.insertBefore(wrap, nb); wrap.appendChild(nb); wrap.appendChild(st); } }, 0);
+  admEditable(nb, '폐기설정', function () { return ['t:' + name, function (v) { ADMIN_EDITS.t[name] = 1; it.say = v || '아직 버린 설정이 없습니다.'; }]; }, st);
 }
+/* 구름 옆 관리자 토글: 끄면 관리자 모드도 꺼짐. 이번에 고친 게 있으면 업데이트 일지 창부터 띄움 */
+(function () { const b = h('button'); b.id = 'admTg'; b.type = 'button'; b.title = '관리자 모드 끄기'; b.appendChild(h('i')); b.appendChild(h('span', null, '관리자 ON')); desk.appendChild(b);
+  b.addEventListener('click', function (e) { e.stopPropagation(); if (Object.keys(ADMIN_EDITS.c).length || Object.keys(ADMIN_EDITS.t).length) openAdminLog(); else adminOff(); }); })();
 try { applyCfg(JSON.parse(localStorage.getItem('mb_cfg') || 'null')); } catch (e) {}
 if ((CONFIG.guestbook || {}).api) loadCfg();
 addItem(mR, '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="2" width="6" height="1" fill="#000"/><rect x="4" y="3" width="1" height="4" fill="#000"/><rect x="11" y="3" width="1" height="4" fill="#000"/><rect x="3" y="7" width="10" height="7" fill="#f2c230" stroke="#000"/><rect x="7" y="9" width="2" height="3" fill="#000"/></svg>', '관리자 모드', '비번 필요', openAdmin);
