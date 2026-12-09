@@ -1221,6 +1221,20 @@
   .viewer .hashes { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; padding-top:8px; }
   .viewer .hashes span { background:#000080; color:#fff; padding:2px 8px 3px; font-size:12px; font-weight:700; }
   .viewer .hashes + .xp-btn { margin-top:8px; }
+
+  /* 캐릭터 창 이름·윗줄도 읽기 편한 글씨로 */
+  .viewer h2, .viewer .tag { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Segoe UI Symbol", "Noto Sans Symbols2", "Noto Sans Yi", sans-serif !important; letter-spacing:0 !important; -webkit-font-smoothing:antialiased !important; }
+  .viewer h2 { font-weight:800 !important; font-size:20px !important; } .viewer .tag { font-weight:700 !important; font-size:14px !important; }
+  /* 관리자 모드 */
+  .adm { padding:12px; display:flex; flex-direction:column; gap:8px; font-size:12px; }
+  .adm label { font-weight:700; margin-top:4px; }
+  .adm input, .adm textarea { width:100%; box-sizing:border-box; border:none; background:#fff; padding:6px 8px; box-shadow: inset 1px 1px 0 var(--sh), inset 2px 2px 0 var(--dk), inset -1px -1px 0 var(--hi), inset -2px -2px 0 var(--lt);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Segoe UI Symbol", "Noto Sans Symbols2", "Noto Sans Yi", sans-serif !important; font-size:14px !important; line-height:1.6 !important; letter-spacing:0 !important; }
+  .adm textarea { resize:vertical; min-height:90px; }
+  .adm .adm-row { display:flex; gap:8px; align-items:center; justify-content:flex-end; } .adm .adm-msg { flex:1; min-height:16px; color:#0a246a; }
+  .adm .adm-tip { color:#444; line-height:1.6; }
+  .adm-edit { align-self:flex-start; margin-top:8px !important; }
+  .tnote .adm-edit { display:block; margin-top:14px !important; }
 </style>
 </head>
 <body>
@@ -1355,7 +1369,7 @@ const CONFIG = {
         { name: "베드로 헤일", tag: "", intro: "", img: "", pos: "", link: "" },
         { name: "주현기", tag: "", intro: "", img: "", pos: "", link: "" },
         { name: "고원배", tag: "34세ㅣ189cmㅣ벨룸 부산 총괄 운영자", intro: "벨룸 부산점은 다른 지점들과 달리 거칠다.\n정치/건설/해운 라인으로 접대가 많고\n칼부림도 많이 나는 곳으로,\n문구일 회장이 길거리 쓰레기 출신\n고원배를 그 자리에 앉혔다.\n대가리에 칼, 마약, 섹스밖에 없는 남자", hash: ["#피폐", "#도파민", "#걸레", "#벨룸"], img: "c_8c75f609_bdf921.webp", pos: "50% 15%", link: "" },
-        { name: "문성주", tag: "31세ㅣ188cmㅣ벨룸 청담 총괄 운영자", intro: "문화장과 창녀 사이에서 태어난 남자는\n그 후로 여자가 싫어서 31살까지 동정이라 함.\n벨룸 청담은 유명 연예인들도, 예쁜 모델들도 많이 오는데\n얘 눈알은 항상 분홍색 다마고치에 꽂혀있음 ㄷㄷ", hash: ["#벨룸", "#다마고치", "#동정남", "#순애", "#첫사랑"], img: "c_d40d9259_d4b67b.webp", pos: "50% 15%", link: "" },
+        { name: "문성주", tag: "31세ㅣ188cmㅣ벨룸 청담 총괄 운영자", intro: "문회장과 창녀 사이에서 태어난 남자는\n그 후로 여자가 싫어서 31살까지 동정이라 함.\n벨룸 청담은 유명 연예인들도, 예쁜 모델들도 많이 오는데\n얘 눈알은 항상 분홍색 다마고치에 꽂혀있음 ㄷㄷ", hash: ["#벨룸", "#다마고치", "#동정남", "#순애", "#첫사랑"], img: "c_d40d9259_d4b67b.webp", pos: "50% 15%", link: "" },
         { name: "오재희", tag: "", intro: "", img: "c_80726128_459005.webp", pos: "50% 15%", link: "" },
         { name: "테오필 드 네르발", tag: "", intro: "", img: "c_19b94aa9_c105f7.webp", pos: "50% 15%", link: "" },
         { name: "윤태현", tag: "", intro: "", img: "c_1e511d2f_7ea4a1.webp", pos: "50% 15%", link: "" },
@@ -1604,6 +1618,7 @@ function openChar(folder, c, idx) {
     a.href = c.link; a.target = '_blank'; a.rel = 'noopener';
     info.appendChild(a);
   }
+  adminCharBtn(info, folder, c, idx);
   box.appendChild(pic); box.appendChild(info);
   openWin('c:' + folder.name + ':' + idx, c.name + '.txt', box, c.intro ? 740 : 560);
 }
@@ -2882,7 +2897,7 @@ function openTrash() {
     row.addEventListener('click', function () { if (it.note) { markSeen('t', tnm(it)); const nt = row.querySelector('.new-tag'); if (nt) nt.remove(); } list.querySelectorAll('.on').forEach(function (n) { n.classList.remove('on'); }); row.classList.add('on');
       if (it.note) { /* 캐릭터 파일: 검은 바탕에 흰 글씨로 폐기 설정 */
         if (wins.tnote) closeWin('tnote');
-        const nb = h('div', 'tnote', it.say); nb.appendChild(h('span', 'caret')); openWin('tnote', it.name, nb, 400, false, true);
+        const nb = h('div', 'tnote', it.say); nb.appendChild(h('span', 'caret')); adminNoteBtn(nb, it, tnm(it)); openWin('tnote', it.name, nb, 400, false, true);
         msg.textContent = it.name; return; }
       msg.textContent = it.say || '복원할 수 없습니다. 이미 흑역사입니다.'; });
     list.appendChild(row);
@@ -2980,6 +2995,91 @@ function flowerFanfare() {
 }
 
 
+/* ===== 관리자 모드: 시작 메뉴 > 관리자 모드 > 비번 → 글을 사이트 안에서 바로 고침 =====
+   고친 글은 구글 시트 '설정' 탭에 저장되고, 사이트에 박혀 있는 글보다 먼저 적용됨. 비번은 서버에서만 확인하고 어디에도 저장하지 않음 */
+let ADMIN_PW = null; const ADMIN_EDITS = { c: {}, t: {} };
+/* 업데이트 일지: 관리자가 직접 쓴 글이 있으면 안내장 맨 위에 그 글이 뜨고, 비워두면 자동 문구가 뜸 */
+function autoLogText() { const U = CONFIG.update || {}; if (!U.v) return ''; const L = ['v' + U.v + ' 업데이트  ' + (U.date || '')], cnt = [];
+  if ((U.newChars || []).length) cnt.push('캐릭터 ' + U.newChars.length + '명'); if ((U.newTrash || []).length) cnt.push('폐기설정 ' + U.newTrash.length + '개'); if ((U.newSongs || []).length) cnt.push('플리 ' + U.newSongs.length + '곡');
+  if (cnt.length) L.push('+ ' + cnt.join(' / ')); if ((U.updChars || []).length) L.push('+ 캐릭터칸 업데이트 ' + U.updChars.length + '개'); (U.notes || []).forEach(function (n) { L.push('+ ' + n); }); return L.join('\n'); }
+function adminOff() { ADMIN_PW = null; ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; document.body.classList.remove('admin'); ['adminp', 'admlog', 'cedit', 'tedit'].forEach(closeWin); }
+function openAdminLog() {
+  const box = h('div', 'adm'); let txt = CONFIG.updlog || autoLogText();
+  const nc = Object.keys(ADMIN_EDITS.c).length, nt = Object.keys(ADMIN_EDITS.t).length, add = [];
+  if (nc) add.push('+ 캐릭터 설명 ' + nc + '개 업데이트'); if (nt) add.push('+ 폐기설정 ' + nt + '개 업데이트');
+  box.appendChild(h('div', 'adm-tip', '안내장 맨 위에 뜨는 업데이트 일지. 첫 줄은 굵게 뜹니다. 다 지우고 저장하면 자동 문구로 돌아갑니다.' + (add.length ? ' 이번에 고친 것을 아래에 붙여놨으니 필요 없으면 지우세요.' : '')));
+  const t = admField(box, '업데이트 일지', txt + (add.length ? '\n' + add.join('\n') : ''), true, 8);
+  const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); row.appendChild(msg);
+  const b1 = h('button', 'xp-btn', '저장'), b2 = h('button', 'xp-btn', '저장하고 끄기'), b3 = h('button', 'xp-btn', '그냥 끄기'); [b1, b2, b3].forEach(function (b) { b.type = 'button'; row.appendChild(b); }); box.appendChild(row);
+  const save = function () { return cfgSave({ updlog: t.value.replace(/\s+$/, '') }, msg).then(function (ok) { if (ok) { ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; } return ok; }); };
+  b1.addEventListener('click', save); b2.addEventListener('click', function () { save().then(function (ok) { if (ok) adminOff(); }); }); b3.addEventListener('click', adminOff);
+  openWin('admlog', '업데이트 일지', box, 460, true, true);
+}
+function applyCfg(map) {
+  if (!map) return; const all = []; CONFIG.folders.forEach(function (f) { (f.chars || []).forEach(function (c) { all.push(c); }); });
+  Object.keys(map).forEach(function (k) { const v = String(map[k] == null ? '' : map[k]); let m;
+    if ((m = k.match(/^c:(.+):(tag|intro|hash)$/))) { const c = all.filter(function (x) { return x.name === m[1]; })[0]; if (!c) return;
+      if (m[2] === 'hash') c.hash = v.split(/\s+/).filter(Boolean); else c[m[2]] = v; }
+    else if (k.indexOf('t:') === 0) { CONFIG.trashNotes = CONFIG.trashNotes || {}; CONFIG.trashNotes[k.slice(2)] = v; }
+    else if (k === 'updlog') CONFIG.updlog = v;
+    else if (k === 'notice') CONFIG.notice = v; else if (k === 'marquee') CONFIG.marquee = v; else if (k === 'doc') { CONFIG.doc = CONFIG.doc || {}; CONFIG.doc.text = v; } });
+}
+function cfgCache(items) { try { const c = JSON.parse(localStorage.getItem('mb_cfg') || '{}') || {}; Object.keys(items).forEach(function (k) { c[k] = items[k]; }); localStorage.setItem('mb_cfg', JSON.stringify(c)); } catch (e) {} }
+function refreshLive() {
+  document.querySelectorAll('#mq .mq-in span').forEach(function (s) { s.textContent = CONFIG.marquee; });
+  const pg = document.querySelector('.notice .page'); if (pg && pg.lastChild && pg.lastChild.nodeType === 3) pg.lastChild.nodeValue = CONFIG.notice;
+}
+function loadCfg() { return gbCall({ act: 'cfg' }).then(function (r) { if (!r || !r.ok || !r.map) return; applyCfg(r.map); try { localStorage.setItem('mb_cfg', JSON.stringify(r.map)); } catch (e) {} refreshLive(); }).catch(function () {}); }
+function cfgSave(items, msgEl) {
+  msgEl.textContent = '저장 중...';
+  return gbCall({ act: 'cfgset', pw: ADMIN_PW, data: JSON.stringify(items) }).then(function (r) { if (!r || !r.ok) throw new Error('x'); applyCfg(items); cfgCache(items); refreshLive(); msgEl.textContent = '저장했습니다.'; return true; })
+    .catch(function () { msgEl.textContent = '저장하지 못했습니다. 잠시 뒤에 다시 눌러주세요.'; return false; });
+}
+function admField(box, label, value, multi, rows) { box.appendChild(h('label', null, label)); const el = document.createElement(multi ? 'textarea' : 'input'); if (multi) el.rows = rows || 6; else el.type = 'text'; el.value = value || ''; el.setAttribute('autocomplete', 'off'); box.appendChild(el); return el; }
+function admFoot(box, onSave) { const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); const b = h('button', 'xp-btn', '저장'); b.type = 'button'; row.appendChild(msg); row.appendChild(b); box.appendChild(row);
+  b.addEventListener('click', function () { b.disabled = true; onSave(msg).then(function () { b.disabled = false; }); }); return msg; }
+function openAdmin() {
+  if (ADMIN_PW) { openAdminPanel(); return; }
+  const box = h('div', 'adm'); box.appendChild(h('div', null, '관리자 비밀번호를 입력하세요.'));
+  const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'pw-in'; inp.maxLength = 20; inp.setAttribute('autocomplete', 'off'); inp.name = 'a' + Math.random().toString(36).slice(2);
+  const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); const ok = h('button', 'xp-btn', '확인'); ok.type = 'button'; row.appendChild(msg); row.appendChild(ok);
+  box.appendChild(inp); box.appendChild(row);
+  function go() { const pw = inp.value; if (!pw || ok.disabled) return; ok.disabled = true; msg.textContent = '확인 중...';
+    gbCall({ act: 'auth', pw: pw }).then(function (r) { if (!r || !r.ok) throw new Error('x'); ADMIN_PW = pw; document.body.classList.add('admin'); closeWin('admin'); openAdminPanel(); })
+      .catch(function () { msg.textContent = '비밀번호가 틀렸습니다.'; inp.value = ''; ok.disabled = false; }); }
+  ok.addEventListener('click', go); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  openWin('admin', '관리자 모드', box, 300, true, true); try { inp.focus(); } catch (e) {}
+}
+function openAdminPanel() {
+  const box = h('div', 'adm');
+  box.appendChild(h('div', 'adm-tip', '관리자 모드 켜짐. 캐릭터 창과 폐기설정 창을 열면 [수정] 버튼이 보입니다. 아래는 안내장·전광판·글 창 문구.'));
+  const n = admField(box, '안내장', CONFIG.notice, true, 8); const q = admField(box, '전광판', CONFIG.marquee, false); const d = admField(box, '글 창', (CONFIG.doc || {}).text, true, 7);
+  admFoot(box, function (msg) { return cfgSave({ notice: n.value, marquee: q.value, doc: d.value }, msg); });
+  const off = h('button', 'xp-btn', '업데이트 일지 쓰기 / 관리자 모드 끄기'); off.type = 'button'; off.addEventListener('click', openAdminLog); box.appendChild(off);
+  openWin('adminp', '관리자 모드', box, 460, true, true);
+}
+function adminCharBtn(info, folder, c, idx) {
+  if (!ADMIN_PW) return; const b = h('button', 'xp-btn adm-edit', '수정'); b.type = 'button'; info.appendChild(b);
+  b.addEventListener('click', function () {
+    const box = h('div', 'adm');
+    const t = admField(box, '윗줄 (나이ㅣ키ㅣ직업)', c.tag, false); const i = admField(box, '줄거리', c.intro, true, 9); const hs = admField(box, '태그 (띄어쓰기로 구분)', (c.hash || []).join(' '), false);
+    admFoot(box, function (msg) { const it = {}; it['c:' + c.name + ':tag'] = t.value.trim(); it['c:' + c.name + ':intro'] = i.value.replace(/\s+$/, ''); it['c:' + c.name + ':hash'] = hs.value.trim();
+      return cfgSave(it, msg).then(function (ok) { if (ok) { ADMIN_EDITS.c[c.name] = 1; closeWin('cedit'); openChar(folder, c, idx); } }); });
+    openWin('cedit', c.name + ' 수정', box, 520, true, true);
+  });
+}
+function adminNoteBtn(nb, it, name) {
+  if (!ADMIN_PW || !name) return; const b = h('button', 'xp-btn adm-edit', '수정'); b.type = 'button'; nb.appendChild(b);
+  b.addEventListener('click', function () {
+    const box = h('div', 'adm'); const t = admField(box, name + ' 폐기설정', (CONFIG.trashNotes || {})[name] || '', true, 14);
+    admFoot(box, function (msg) { const o = {}; o['t:' + name] = t.value; return cfgSave(o, msg).then(function (ok) { if (ok) { ADMIN_EDITS.t[name] = 1; it.say = t.value || '아직 버린 설정이 없습니다.'; closeWin('tedit'); } }); });
+    openWin('tedit', name + ' 폐기설정 수정', box, 520, true, true);
+  });
+}
+try { applyCfg(JSON.parse(localStorage.getItem('mb_cfg') || 'null')); } catch (e) {}
+if ((CONFIG.guestbook || {}).api) loadCfg();
+addItem(mR, '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="2" width="6" height="1" fill="#000"/><rect x="4" y="3" width="1" height="4" fill="#000"/><rect x="11" y="3" width="1" height="4" fill="#000"/><rect x="3" y="7" width="10" height="7" fill="#f2c230" stroke="#000"/><rect x="7" y="9" width="2" height="3" fill="#000"/></svg>', '관리자 모드', '비번 필요', openAdmin);
+
 /* 입장 안내장: 들어오면 가운데에 메모장 하나 */
 function openNotice() {
   const box = h('div', 'notepad notice');
@@ -2987,7 +3087,8 @@ function openNotice() {
   ['파일(F)', '편집(E)', '도움말(H)'].forEach(function (m) { menu.appendChild(h('span', 'gb-off', m)); });
   const page = h('div', 'page');
   const U = CONFIG.update || {};
-  if (U.v) { const up = h('div', 'upd'); up.appendChild(h('b', null, 'v' + U.v + ' 업데이트  ' + (U.date || '')));
+  if (CONFIG.updlog) { const up = h('div', 'upd'); CONFIG.updlog.split('\n').forEach(function (l, i) { up.appendChild(h(i ? 'span' : 'b', null, l || '\u00a0')); }); page.appendChild(up); }
+  else if (U.v) { const up = h('div', 'upd'); up.appendChild(h('b', null, 'v' + U.v + ' 업데이트  ' + (U.date || '')));
     const cnt = []; if ((U.newChars || []).length) cnt.push('캐릭터 ' + U.newChars.length + '명'); if ((U.newTrash || []).length) cnt.push('폐기설정 ' + U.newTrash.length + '개'); if ((U.newSongs || []).length) cnt.push('플리 ' + U.newSongs.length + '곡');
     if (cnt.length) up.appendChild(h('span', null, '+ ' + cnt.join(' / ')));
     if ((U.updChars || []).length) up.appendChild(h('span', null, '+ 캐릭터칸 업데이트 ' + U.updChars.length + '개'));
