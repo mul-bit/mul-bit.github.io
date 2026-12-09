@@ -3140,7 +3140,10 @@ function adminNoteBtn(nb, it, name) {
 function openAdminConfirm() {
   /* 토글을 끌 때: 지금 상태로 최종 저장할지 묻고, 저장한 다음 (고친 게 있으면 업데이트 일지 →) 끔 */
   const box = h('div', 'adm'); box.appendChild(h('div', 'adm-q', '지금 이 상태로 최종 저장 ㄱ?'));
-  const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); const y = h('button', 'xp-btn', 'ㅇㅇ 저장'), n = h('button', 'xp-btn', 'ㄴㄴ 더 고칠래'); y.type = n.type = 'button'; row.appendChild(msg); row.appendChild(y); row.appendChild(n); box.appendChild(row);
+  const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); const y = h('button', 'xp-btn', 'ㅇㅇ 저장'), n = h('button', 'xp-btn', 'ㄴㄴ 더 고칠래'), lg = h('button', 'xp-btn', '업데이트 일지 쓰기'); y.type = n.type = lg.type = 'button'; row.appendChild(msg); row.appendChild(y); row.appendChild(n); box.appendChild(row);
+  const row2 = h('div', 'adm-row'); row2.appendChild(lg); box.appendChild(row2);
+  lg.addEventListener('click', function () { lg.disabled = true; msg.textContent = '저장 중...'; /* 고친 걸 저장하고 일지 창으로 */
+    admSaveAll().then(function (ok) { if (!ok) { msg.textContent = '저장하지 못했습니다. 다시 눌러주세요.'; lg.disabled = false; return; } closeWin('admq'); openAdminLog(); }); });
   y.addEventListener('click', function () { y.disabled = true; msg.textContent = '저장 중...';
     admSaveAll().then(function (ok) { if (!ok) { msg.textContent = '저장하지 못했습니다. 다시 눌러주세요.'; y.disabled = false; return; }
       closeWin('admq'); if (Object.keys(ADMIN_EDITS.c).length || Object.keys(ADMIN_EDITS.t).length) openAdminLog(); else adminOff(); }); });
