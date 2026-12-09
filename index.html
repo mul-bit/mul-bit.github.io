@@ -1323,6 +1323,10 @@
   .dy-pane { max-height:calc(100vh - 190px); overflow-y:auto; }
   .dy-qw { margin-bottom:6px; }
   .dy-q { width:100%; box-sizing:border-box; border:1px solid #000; background:#fff; padding:5px 8px; font-size:13px !important; color:#000; border-radius:0; -webkit-appearance:none; appearance:none; }
+  .dy-view { padding:10px; }
+  .dy-vh { font-size:14px !important; font-weight:700 !important; padding:2px 2px 8px; }
+  .dy-vb { background:#fff; border:1px solid #000; padding:14px 16px; white-space:pre-wrap; word-break:break-word; line-height:1.85; font-size:14px !important; max-height:calc(100vh - 230px); min-height:160px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .dy-vb.empty { color:#999; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -1614,7 +1618,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
   /* 창은 한 번에 하나만: 새 창을 열면 앞의 창은 닫힘.
      딸린 창(캐릭터←폴더, 비번·안내←방명록, 질문 등←도우미)은 부모를 남기고, 플리는 노래가 끊기지 않게 남김 */
   if (!wins[id]) {
-    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : (id === 'dpass' || id === 'dwrite') ? 'diary' : null;
+    const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : (id === 'dpass' || id === 'dwrite' || id === 'dlog') ? 'diary' : null;
     Object.keys(wins).forEach(function (k) {
       if (k === id || k === 'playlist' || id === 'admq') return; /* 최종 저장 확인 창은 고치던 창을 닫지 않음 */
       if ((id === 'notice' || id === 'ulog') && (k === 'notice' || k === 'ulog')) return; /* 안내장과 업데이트 일지는 같이 떠 있음 */
@@ -3327,7 +3331,7 @@ setTimeout(function () { if (!hideToday('notice')) openNotice(); if (ULOG_SHOWN 
 
 /* ===== 구구절절 (제작일기): 탭 3개, 글은 구글 시트 "일기"에 쌓임. 읽기는 누구나, 쓰기·고치기·지우기는 비번 ===== */
 CONFIG.diary = { title: '구구절절',
-  tabs: [ { k: 'p', name: '제작자 로그', nw: true, heart: '#000', search: true }, { k: 'd', name: '캐릭터 덕질', nw: true, heart: '#000' }, { k: 'm', name: '나의 일기', nw: false, heart: '#e0115f' } ],
+  tabs: [ { k: 'p', name: '제작자 로그', nw: true, heart: '#000', search: true, viewer: true }, { k: 'd', name: '캐릭터 덕질', nw: true, heart: '#000' }, { k: 'm', name: '나의 일기', nw: false, heart: '#e0115f' } ],
   img: { p: 'd_p.webp', d: 'd_d.webp', m: 'd_m2.webp' } };
 const DIARY_SVG = '<img class="pxi" alt="" draggable="false" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABDUlEQVR42u2XyQ2EMAxFbUQhHCgkdbgaikHUkUI4QCV/LkPElsHZBo0GS0ggGf7zlgSix/7duNB3odWpSkUGgKZpuvSr8usCIS/UGYWJiGieZ/o2AAA4YU3a3z3CqQCbqJXC66YEEXGdohwYdZYSxKT7kPYYgJR0H9L+CQC+mc6RblUJxnHcPLdtmxJ1OEDf9wenUuJFl+KfAVBNgbXW3RtjygJ0XaeCyQXCIfu7D24PY4xxo9s0zVoH+3uOOWRcgXgA9osQiIiDmlBEHMAZhLV20y+abAdPgYhsQO4eQ46EcOXQAmCJ2gcRCMJJJ6JhGPY15XdJcPdKyKWO+lguEYFv2z7zV/hm+fF4LNpebL6dfPt1MdoAAAAASUVORK5CYII=">';
 const DY_HEART = '<svg class="dy-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
@@ -3385,8 +3389,8 @@ function openDyWrite(post) {
   const nl = post ? post.text.indexOf('\n') : -1;
   box.appendChild(h('label', null, post ? '제목 (' + dyTab(post.tab).name + ')' : '제목'));
   const ti = document.createElement('input'); ti.type = 'text'; ti.className = 'dy-ti'; ti.maxLength = 80; ti.value = post ? (nl < 0 ? post.text : post.text.slice(0, nl)) : ''; ti.setAttribute('autocomplete', 'off'); ti.spellcheck = true; ti.lang = 'ko'; box.appendChild(ti);
-  box.appendChild(h('label', null, '내용 (안 써도 됨)'));
-  const ta = document.createElement('textarea'); ta.rows = 8; ta.maxLength = 5900; ta.value = post && nl >= 0 ? post.text.slice(nl + 1) : ''; ta.spellcheck = true; ta.lang = 'ko'; box.appendChild(ta);
+  box.appendChild(h('label', null, (post ? post.tab : DIARY_TAB) === 'p' ? '내용 (플레이 로그 통째로 붙여넣기)' : '내용 (안 써도 됨)'));
+  const ta = document.createElement('textarea'); ta.rows = (post ? post.tab : DIARY_TAB) === 'p' ? 14 : 8; ta.maxLength = 44000; ta.value = post && nl >= 0 ? post.text.slice(nl + 1) : ''; ta.spellcheck = true; ta.lang = 'ko'; box.appendChild(ta);
   box.appendChild(h('div', 'adm-msg', '목록엔 "날짜 시간 : 제목"으로 뜸. 날짜랑 시간은 올릴 때 알아서 붙음.'));
   const row = h('div', 'adm-row'), msg = h('div', 'adm-msg'), ok = h('button', 'xp-btn', post ? '고치기' : '올리기'); ok.type = 'button'; row.appendChild(msg); row.appendChild(ok); box.appendChild(row);
   ok.addEventListener('click', function () { const tt = ti.value.replace(/\s+/g, ' ').trim(), bd = ta.value.replace(/\s+$/, ''); if (!tt) { msg.textContent = '제목이 비었습니다.'; return; } const v = tt + (bd.trim() ? '\n' + bd : '');
@@ -3402,6 +3406,16 @@ function openDyDel(post) {
   no.addEventListener('click', function () { closeWin('dwrite'); }); ok.addEventListener('click', function () { dySend({ act: 'ddel', id: post.id }, msg, ok); });
   if (wins.dwrite) closeWin('dwrite');
   openWin('dwrite', '구구절절 - 지우기', box, 300, true, true);
+}
+/* 제작자 로그(플레이 로그)는 길어서, 목록에서 누르면 따로 창이 떠서 보여 줌 */
+function openDyView(r) {
+  const nl = r.text.indexOf('\n'), title = nl < 0 ? r.text : r.text.slice(0, nl), box = h('div', 'dy dy-view');
+  box.appendChild(h('div', 'dy-vh', dyStamp(r.t) + ' : ' + title));
+  const body = h('div', 'dy-vb', nl < 0 ? '' : r.text.slice(nl + 1)); if (nl < 0) { body.classList.add('empty'); body.textContent = '내용 없음'; }
+  box.appendChild(body);
+  const foot = h('div', 'dy-foot'), x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('dlog'); }); foot.appendChild(h('span')); foot.appendChild(x); box.appendChild(foot);
+  if (wins.dlog) closeWin('dlog');
+  openWin('dlog', title.slice(0, 30) + ' - 로그', box, 560, false, true);
 }
 function openDiary() {
   if (wins.diary) { focusWin('diary'); return; }
@@ -3435,9 +3449,10 @@ function openDiary() {
       const row = h('div', 'dy-row' + (r.id === DIARY_SEL ? ' on' : ''));
       if (dyNew(r)) row.appendChild(h('span', 'dy-new', 'NEW!'));
       row.appendChild(h('span', 'dy-t', dyStamp(r.t) + ' : ' + r.text.split('\n')[0]));
-      row.addEventListener('click', function () { DIARY_SEL = r.id; if (!DREAD[r.id]) { DREAD[r.id] = 1; try { localStorage.setItem('mb_dread', JSON.stringify(DREAD)); } catch (e) {} refreshNew(); } draw(); });
+      row.addEventListener('click', function () { DIARY_SEL = r.id; if (!DREAD[r.id]) { DREAD[r.id] = 1; try { localStorage.setItem('mb_dread', JSON.stringify(DREAD)); } catch (e) {} refreshNew(); } draw(); if (T.viewer) openDyView(r); });
       list.appendChild(row);
     });
+    read.style.display = T.viewer ? 'none' : '';
     const p = cur(); read.textContent = ''; read.classList.toggle('empty', !p);
     if (p && p.tab === DIARY_TAB) { const pn = p.text.indexOf('\n'); read.appendChild(h('span', 'dy-rd', dyStamp(p.t) + ' : ' + (pn < 0 ? p.text : p.text.slice(0, pn)))); if (pn >= 0) read.appendChild(document.createTextNode(p.text.slice(pn + 1))); }
     else { read.classList.add('empty'); read.textContent = rows.length ? '글을 누르면 여기에 펼쳐짐' : ''; }
