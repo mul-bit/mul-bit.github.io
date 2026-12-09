@@ -1270,6 +1270,10 @@
   .tb-btn.tb-save { width:auto !important; padding:0 7px !important; margin-right:4px; font-size:11px !important; font-weight:700; line-height:1 !important; }
   .tb-btn.tb-save.dirty { background:#ffe600 !important; color:#b3001b !important; }
   .adm .adm-q { font-size:15px; font-weight:700; padding:10px 2px 6px; text-align:center; font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important; letter-spacing:0 !important; }
+
+  .viewer .tag-ed { display:flex; flex-wrap:wrap; align-items:center; gap:2px 0; }
+  .viewer .tag-ed span { min-width:34px; padding:0 3px; }
+  .viewer .tag-ed .tag-sep { font-style:normal; padding:0 3px; opacity:.7; }
 </style>
 </head>
 <body>
@@ -3110,13 +3114,13 @@ function admTitleSave(winId, st) {
     const b = h('button', 'tb-btn tb-save', '저장'); b.type = 'button'; b.title = '고친 글 저장'; bar.insertBefore(b, bar.querySelector('.tb-btn')); p.btn = b;
     b.addEventListener('pointerdown', function (e) { e.stopPropagation(); }); b.addEventListener('click', function (e) { e.stopPropagation(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); admSaveWin(winId); }); }, 0);
 }
-function admEditable(el, ph, key, after, winId) {
+function admEditable(el, ph, key, after, winId, getv) {
   /* 관리자 모드에서 글을 그 자리에서 바로 고침: 칸을 누르고 타이핑 → 제목줄 [저장] */
   el.contentEditable = 'plaintext-only'; if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
   el.classList.add('adm-ed'); el.setAttribute('data-ph', ph); el.spellcheck = true; el.lang = 'ko'; /* 브라우저 맞춤법 밑줄 켬 */
   const first = el.innerText.replace(/\s+$/, ''); const p = admPend(winId);
   el.addEventListener('keydown', function (e) { e.stopPropagation(); });
-  el.addEventListener('input', function () { const v = el.innerText.replace(/\u00a0/g, ' ').replace(/\s+$/, ''); p.items[key] = v; p.after[key] = after; if (p.btn) p.btn.classList.add('dirty'); if (p.st) p.st.textContent = '아직 저장 안 됨. 창 위의 [저장]을 누르세요.'; });
+  el.addEventListener('input', function () { const v = getv ? getv() : el.innerText.replace(/\u00a0/g, ' ').replace(/\s+$/, ''); p.items[key] = v; p.after[key] = after; if (p.btn) p.btn.classList.add('dirty'); if (p.st) p.st.textContent = '아직 저장 안 됨. 창 위의 [저장]을 누르세요.'; });
 }
 function adminCharBtn(info, folder, c, idx) {
   if (!ADMIN_PW) return; const wid = 'c:' + folder.name + ':' + idx;
@@ -3126,7 +3130,13 @@ function adminCharBtn(info, folder, c, idx) {
   const link = info.querySelector('a.xp-btn'); info.insertBefore(hs, link); info.insertBefore(st, link);
   const done = function () { ADMIN_EDITS.c[c.name] = 1; };
   admTitleSave(wid, st);
-  admEditable(tag, '나이ㅣ키ㅣ직업', 'c:' + c.name + ':tag', done, wid);
+  /* 윗줄은 나이·키·직업 세 칸으로 나눠서, 사이의 ㅣ는 알아서 붙음 */
+  const parts = String(c.tag || '').split('ㅣ').map(function (x) { return x.trim(); }); const cells = [parts[0] || '', parts[1] || '', parts.slice(2).join('ㅣ')];
+  tag.textContent = ''; tag.classList.add('tag-ed');
+  const spans = cells.map(function (v, i) { if (i) tag.appendChild(h('i', 'tag-sep', 'ㅣ')); const sp = h('span', null, v); tag.appendChild(sp); return sp; });
+  const joinTag = function () { const v = spans.map(function (s) { return s.innerText.replace(/\u00a0/g, ' ').replace(/[\n\r]+/g, ' ').trim(); }); while (v.length && !v[v.length - 1]) v.pop(); return v.join('ㅣ'); };
+  ['나이', '키', '직업'].forEach(function (ph, i) { admEditable(spans[i], ph, 'c:' + c.name + ':tag', done, wid, joinTag);
+    spans[i].addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); (spans[i + 1] || spans[i]).focus(); } }); });
   admEditable(p, '줄거리', 'c:' + c.name + ':intro', done, wid);
   admEditable(hs, '#태그 #띄어쓰기로 #구분', 'c:' + c.name + ':hash', done, wid);
 }
