@@ -3331,7 +3331,7 @@ setTimeout(function () { if (!hideToday('notice')) openNotice(); if (ULOG_SHOWN 
 
 /* ===== 구구절절 (제작일기): 탭 3개, 글은 구글 시트 "일기"에 쌓임. 읽기는 누구나, 쓰기·고치기·지우기는 비번 ===== */
 CONFIG.diary = { title: '구구절절',
-  tabs: [ { k: 'p', name: '제작자 로그', nw: true, heart: '#000', search: true, viewer: true }, { k: 'd', name: '캐릭터 덕질', nw: true, heart: '#000' }, { k: 'm', name: '나의 일기', nw: false, heart: '#e0115f' } ],
+  tabs: [ { k: 'p', name: '제작자 로그', nw: true, heart: '#000', search: true, viewer: true }, { k: 'd', name: '캐릭터 덕질', nw: true, heart: '#000', viewer: true }, { k: 'm', name: '나의 일기', nw: false, heart: '#e0115f', viewer: true } ],
   img: { p: 'd_p.webp', d: 'd_d.webp', m: 'd_m2.webp' } };
 const DIARY_SVG = '<img class="pxi" alt="" draggable="false" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABDUlEQVR42u2XyQ2EMAxFbUQhHCgkdbgaikHUkUI4QCV/LkPElsHZBo0GS0ggGf7zlgSix/7duNB3odWpSkUGgKZpuvSr8usCIS/UGYWJiGieZ/o2AAA4YU3a3z3CqQCbqJXC66YEEXGdohwYdZYSxKT7kPYYgJR0H9L+CQC+mc6RblUJxnHcPLdtmxJ1OEDf9wenUuJFl+KfAVBNgbXW3RtjygJ0XaeCyQXCIfu7D24PY4xxo9s0zVoH+3uOOWRcgXgA9osQiIiDmlBEHMAZhLV20y+abAdPgYhsQO4eQ46EcOXQAmCJ2gcRCMJJJ6JhGPY15XdJcPdKyKWO+lguEYFv2z7zV/hm+fF4LNpebL6dfPt1MdoAAAAASUVORK5CYII=">';
 const DY_HEART = '<svg class="dy-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
@@ -3415,7 +3415,7 @@ function openDyView(r) {
   box.appendChild(body);
   const foot = h('div', 'dy-foot'), x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('dlog'); }); foot.appendChild(h('span')); foot.appendChild(x); box.appendChild(foot);
   if (wins.dlog) closeWin('dlog');
-  openWin('dlog', title.slice(0, 30) + ' - 로그', box, 560, false, true);
+  openWin('dlog', title.slice(0, 30) + ' - ' + (dyTab(r.tab) || {}).name, box, 560, false, true);
 }
 function openDiary() {
   if (wins.diary) { focusWin('diary'); return; }
