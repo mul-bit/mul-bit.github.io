@@ -1328,6 +1328,12 @@
   .dy-vb { background:#fff; border:1px solid #000; padding:14px 16px; white-space:pre-wrap; word-break:break-word; line-height:1.85; font-size:14px !important; max-height:calc(100vh - 230px); min-height:160px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .dy-vb.empty { color:#999; }
   .dy-theme { padding:6px; } .dy-theme .dy-swi { border:1px solid #000; border-bottom:none; } .dy-theme .dy-swi:last-child { border-bottom:1px solid #000; }
+  .new-pick-row { justify-content:flex-start !important; }
+  .new-pick { border:1px solid #000; background:#fff; padding:8px; max-height:230px; overflow-y:auto; }
+  .new-pick-hd { display:flex; align-items:center; gap:6px; margin:6px 0 4px; } .new-pick-hd:first-child { margin-top:0; }
+  .new-pick-list { display:flex; flex-wrap:wrap; gap:4px; }
+  .new-chip { border:1px solid #000; background:#eceadb; color:#000; padding:3px 7px; font-size:12px; cursor:pointer; font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important; letter-spacing:0 !important; }
+  .new-chip.on { background:#e0115f; color:#fff; font-weight:700; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -3104,9 +3110,30 @@ function openAdminLog() {
   if (nc) add.push('+ 캐릭터 설명 ' + nc + '개 업데이트'); if (nt) add.push('+ 폐기설정 ' + nt + '개 업데이트');
   box.appendChild(h('div', 'adm-tip', '업데이트 일지 창에 뜨는 글. 저장한 날 하루 동안만 방문자한테 뜹니다. 첫 줄은 굵게. 다 지우고 저장하면 자동 문구로 돌아갑니다.' + (add.length ? ' 이번에 고친 것을 아래에 붙여놨으니 필요 없으면 지우세요.' : '')));
   const t = admField(box, '업데이트 일지', txt + (add.length ? '\n' + add.join('\n') : ''), true, 8);
+  /* NEW! 띄울 것 고르기: [선택]을 누르면 목록이 펼쳐지고, 누른 이름에만 NEW!가 뜸. 일지를 저장할 때 같이 저장됨 */
+  const U0 = CONFIG.update || {}, sel = { c: {}, t: {}, s: {} }; let selTouched = false;
+  (U0.newChars || []).forEach(function (n) { sel.c[n] = 1; }); (U0.newTrash || []).forEach(function (n) { sel.t[n] = 1; }); (U0.newSongs || []).forEach(function (n) { sel.s[n] = 1; });
+  const names = []; CONFIG.folders.forEach(function (fd) { (fd.chars || []).forEach(function (c) { if (names.indexOf(c.name) < 0) names.push(c.name); }); });
+  const tnames = ((CONFIG.folders[0] || {}).chars || []).map(function (c) { return c.name; }).concat(CONFIG.trashOnly || []);
+  const ko = function (a, b) { return a.localeCompare(b, 'ko'); }; names.sort(ko); tnames.sort(ko);
+  const pickBtn = h('button', 'xp-btn', 'NEW! 띄울 것 선택'); pickBtn.type = 'button'; const pickSum = h('span', 'adm-msg', ''), pickRow = h('div', 'adm-row new-pick-row'), panel = h('div', 'new-pick');
+  pickRow.appendChild(pickBtn); pickRow.appendChild(pickSum); box.appendChild(pickRow); box.appendChild(panel); panel.style.display = 'none';
+  const cnt = function (o) { return Object.keys(o).length; };
+  const sum = function () { pickSum.textContent = '캐릭터 ' + cnt(sel.c) + ' / 폐기설정 ' + cnt(sel.t) + ' / 플리 ' + cnt(sel.s) + (selTouched ? '  (저장 전)' : ''); };
+  [['c', '캐릭터', names], ['t', '폐기설정', tnames], ['s', '플리', (CONFIG.songs || []).map(function (g) { return g.title; })]].forEach(function (g) {
+    const hd = h('div', 'new-pick-hd'); hd.appendChild(h('b', null, g[1])); const clr = h('button', 'dy-x', '전부 빼기'); clr.type = 'button'; hd.appendChild(clr); panel.appendChild(hd);
+    const wrap = h('div', 'new-pick-list'); panel.appendChild(wrap);
+    g[2].forEach(function (n) { const b = h('button', 'new-chip' + (sel[g[0]][n] ? ' on' : ''), n); b.type = 'button';
+      b.addEventListener('click', function () { if (sel[g[0]][n]) delete sel[g[0]][n]; else sel[g[0]][n] = 1; b.classList.toggle('on', !!sel[g[0]][n]); selTouched = true; sum(); }); wrap.appendChild(b); });
+    if (!g[2].length) wrap.appendChild(h('span', 'adm-msg', '없음'));
+    clr.addEventListener('click', function () { sel[g[0]] = {}; Array.prototype.forEach.call(wrap.children, function (x) { x.classList.remove('on'); }); selTouched = true; sum(); });
+  });
+  pickBtn.addEventListener('click', function () { panel.style.display = panel.style.display === 'none' ? '' : 'none'; }); sum();
   const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); row.appendChild(msg);
   const b1 = h('button', 'xp-btn', '저장'), b2 = h('button', 'xp-btn', '저장하고 끄기'), b3 = h('button', 'xp-btn', '그냥 끄기'); [b1, b2, b3].forEach(function (b) { b.type = 'button'; row.appendChild(b); }); box.appendChild(row);
-  const save = function () { return cfgSave({ updlog: t.value.replace(/\s+$/, ''), updlogAt: kstDay() }, msg).then(function (ok) { if (ok) { ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; } return ok; }); };
+  const save = function () { const items = { updlog: t.value.replace(/\s+$/, ''), updlogAt: kstDay() };
+    if (selTouched) items.newsel = JSON.stringify({ c: Object.keys(sel.c), t: Object.keys(sel.t), s: Object.keys(sel.s), at: Date.now() }); /* 고른 게 바뀌었을 때만 새 도장 → 방문자한테 NEW!가 다시 뜸 */
+    return cfgSave(items, msg).then(function (ok) { if (ok) { ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; selTouched = false; sum(); refreshNew(); } return ok; }); };
   b1.addEventListener('click', save); b2.addEventListener('click', function () { save().then(function (ok) { if (ok) adminOff(); }); }); b3.addEventListener('click', adminOff);
   openWin('admlog', '업데이트 일지', box, 460, true, true);
 }
@@ -3116,6 +3143,7 @@ function applyCfg(map) {
     if ((m = k.match(/^c:(.+):(tag|intro|hash)$/))) { const c = all.filter(function (x) { return x.name === m[1]; })[0]; if (!c) return;
       if (m[2] === 'hash') c.hash = v.split(/\s+/).filter(Boolean); else c[m[2]] = v; }
     else if (k.indexOf('t:') === 0) { CONFIG.trashNotes = CONFIG.trashNotes || {}; CONFIG.trashNotes[k.slice(2)] = v; }
+    else if (k === 'newsel') { try { const o = JSON.parse(v), U = CONFIG.update = CONFIG.update || {}; if (o && typeof o === 'object') { U.newChars = [].concat(o.c || []); U.newTrash = [].concat(o.t || []); U.newSongs = [].concat(o.s || []); U.nv = String(o.at || ''); } } catch (e) {} }
     else if (k === 'updlog') CONFIG.updlog = v; else if (k === 'updlogAt') CONFIG.updlogAt = v;
     else if (k === 'notice') CONFIG.notice = v; else if (k === 'marquee') CONFIG.marquee = v; else if (k === 'doc') { CONFIG.doc = CONFIG.doc || {}; CONFIG.doc.text = v; } });
 }
@@ -3281,7 +3309,7 @@ CONFIG.update = { v: '1.0', date: '26.12.09', notes: [],
   updChars: ["고도", "고원배", "관국휘", "권백주", "권홍", "금순동", "김태용 (고딩태용)", "김태용 (늙태용)", "김태용 (젊태용)", "도여원", "딘 카터", "몬도", "무명", "문구일", "문성주", "문탁", "박명도", "박수영", "박원결", "배해진", "백지호", "서지구", "서희수", "시마즈 아오이", "여로", "여산호", "여우림", "여우림 (성인 ver)", "염라", "오재희", "오즈", "우겸지수", "원정원", "원호수", "윤묵", "윤태현", "윤혜영", "이담 ♀", "이담 ♂", "이도", "이수", "이우겸", "이재경", "이토 쇼고", "이필원", "이해인", "재효", "주재영", "주현기", "차욱", "최지수", "테오필 드 네르발", "테일러", "해무", "현결", "최경"] };
 var SEEN_MAP = (function () { try { return JSON.parse(localStorage.getItem('mb_seen') || '{}') || {}; } catch (e) { return {}; } })();
 function newKey(kind, name) { const U = CONFIG.update || {}; /* 아이콘은 새 목록이 바뀌면 다시 뜨게 목록까지 열쇠에 넣음 */
-  return kind + ':' + name + '@' + (U.v || '') + (kind === 'f' ? '#' + [U.newChars, U.newTrash, U.newSongs].map(function (l) { return (l || []).join(','); }).join('|') : ''); }
+  return kind + ':' + name + '@' + (U.v || '') + (U.nv ? '/' + U.nv : '') + (kind === 'f' ? '#' + [U.newChars, U.newTrash, U.newSongs].map(function (l) { return (l || []).join(','); }).join('|') : ''); }
 function isNew(kind, name) {
   const U = CONFIG.update || {}; const L = kind === 'c' ? U.newChars : kind === 't' ? U.newTrash : kind === 's' ? U.newSongs : null;
   if (!name || !L || !(L.indexOf('*') >= 0 || L.indexOf(name) >= 0)) return 0;
