@@ -3504,8 +3504,14 @@ let DIARY_PW = null, DIARY_TAB = 'p', DIARY_SEL = null, DIARY_Q = '', dyDraw = n
 function dyTab(k) { return CONFIG.diary.tabs.filter(function (t) { return t.k === k; })[0]; }
 /* NEW!: 계획·덕질 탭 글 중에 아직 안 눌러 본, 올라온 지 7일 안 된 글. 일기 탭은 안 뜸 */
 function dyNew(r) { const t = dyTab(r.tab); if (!t) return false; return (t.nw && !DREAD[r.id] && Date.now() - r.t < 7 * 864e5) || !!isNew('d', r.id); } /* 새 글 7일 자동 + 관리자가 직접 고른 글 */
-function dyTabHot(k) { return !!isNew('d', '@' + k) || DIARY.some(function (r) { return r.tab === k && dyNew(r); }); } /* '@탭' = 메뉴만 */
-function diaryHot() { const D = CONFIG.diary || {}; return (isNew('d', '@' + D.title) && !SEEN_MAP[newKey('f', D.title)]) || (D.tabs || []).some(function (t) { return dyTabHot(t.k); }); } /* '@구구절절' = 폴더만 */
+/* 폴더처럼: 구구절절을 열면 아이콘 NEW는 꺼지고, 메뉴를 보면 그 메뉴 NEW가 꺼짐. 글 줄의 NEW만 눌러볼 때까지 남음. 그 뒤에 새 글이 올라오면 다시 뜸 */
+let DGLANCE = { i: {}, t: {} }; try { const g = JSON.parse(localStorage.getItem('mb_dglance') || 'null'); if (g && g.i && g.t) DGLANCE = g; } catch (e) {}
+function dyGlance(tabK) { let ch = false; const put = function (m, k) { if (!m[k]) { m[k] = 1; ch = true; } };
+  DIARY.forEach(function (r) { if (!dyNew(r)) return; put(DGLANCE.i, newKey('d', r.id)); if (r.tab === tabK) put(DGLANCE.t, newKey('d', r.id)); });
+  ((CONFIG.diary || {}).tabs || []).forEach(function (t) { if (isNew('d', '@' + t.k)) put(DGLANCE.i, newKey('d', '@' + t.k)); });
+  if (ch) { try { localStorage.setItem('mb_dglance', JSON.stringify(DGLANCE)); } catch (e) {} } return ch; }
+function dyTabHot(k) { return !!isNew('d', '@' + k) || DIARY.some(function (r) { return r.tab === k && dyNew(r) && !DGLANCE.t[newKey('d', r.id)]; }); } /* '@탭' = 메뉴만 */
+function diaryHot() { const D = CONFIG.diary || {}; return (isNew('d', '@' + D.title) && !SEEN_MAP[newKey('f', D.title)]) || (D.tabs || []).some(function (t) { return isNew('d', '@' + t.k) && !DGLANCE.i[newKey('d', '@' + t.k)]; }) || DIARY.some(function (r) { return dyNew(r) && !DGLANCE.i[newKey('d', r.id)]; }); } /* '@구구절절' = 폴더만 */
 function dyStamp(t) { const d = new Date(t + 9 * 36e5), p = function (n) { return (n < 10 ? '0' : '') + n; };
   return String(d.getUTCFullYear()).slice(2) + '.' + p(d.getUTCMonth() + 1) + '.' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()); }
 function loadDiary() {
@@ -3663,7 +3669,8 @@ function openDiary() {
       if (t.k !== DIARY_TAB && dyTabHot(t.k)) b.appendChild(h('span', 'dy-new', 'NEW!'));
       b.addEventListener('click', function () { if (DIARY_TAB === t.k) return; DIARY_TAB = t.k; DIARY_SEL = null; DIARY_Q = ''; q.value = ''; draw(); }); tabsEl.appendChild(b); });
     const T = dyTab(DIARY_TAB), src = (D.img || {})[DIARY_TAB];
-    if (isNew('d', '@' + DIARY_TAB)) { markSeen('d', '@' + DIARY_TAB); refreshNew(); }
+    if (isNew('d', '@' + DIARY_TAB)) markSeen('d', '@' + DIARY_TAB);
+    dyGlance(DIARY_TAB); refreshNew();
     ph.textContent = ''; ph.style.display = src ? '' : 'none';
     if (src) { const im = h('img'); im.src = src; im.alt = ''; im.draggable = false; im.addEventListener('contextmenu', function (e) { e.preventDefault(); }); ph.appendChild(im); }
     /* 전광판: 평소엔 고정, 좁아서 글이 잘릴 때만 흘러감 */
