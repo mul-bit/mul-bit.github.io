@@ -1258,6 +1258,14 @@
   #admTg i { position:relative; width:30px; height:14px; background:#1fae3a; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #fff; display:block; }
   #admTg i::after { content:""; position:absolute; right:1px; top:1px; width:12px; height:12px; background:#fff; box-shadow: inset -1px -1px 0 #808080, 0 0 0 1px #000; }
   @media (max-width:560px) { #admTg { right:114px; top:30px; padding:3px 6px 3px 5px; } }
+
+  /* 안내장·업데이트 일지: 오늘은 그만보기(하트) */
+  .notice .foot { justify-content:space-between !important; align-items:center; padding:9px 12px 8px !important; }
+  .heart-ck { display:flex; align-items:center; gap:5px; background:none; border:none; padding:2px; cursor:pointer; color:#000; font-size:12px; }
+  .heart-ck svg { width:18px; height:18px; fill:none; stroke:#000; stroke-width:1.8; stroke-linejoin:round; }
+  .heart-ck.on svg { fill:#000; }
+  .n-log .upd { border-bottom:none !important; margin:0 !important; padding:0 !important; }
+  .n-log .page { text-align:left !important; }
 </style>
 </head>
 <body>
@@ -1550,6 +1558,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
     const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : null;
     Object.keys(wins).forEach(function (k) {
       if (k === id || k === 'playlist') return;
+      if ((id === 'notice' || id === 'ulog') && (k === 'notice' || k === 'ulog')) return; /* 안내장과 업데이트 일지는 같이 떠 있음 */
       if (parent && k.indexOf(parent) === 0) return;
       closeWin(k);
     });
@@ -3030,11 +3039,11 @@ function openAdminLog() {
   const box = h('div', 'adm'); let txt = CONFIG.updlog || autoLogText();
   const nc = Object.keys(ADMIN_EDITS.c).length, nt = Object.keys(ADMIN_EDITS.t).length, add = [];
   if (nc) add.push('+ 캐릭터 설명 ' + nc + '개 업데이트'); if (nt) add.push('+ 폐기설정 ' + nt + '개 업데이트');
-  box.appendChild(h('div', 'adm-tip', '안내장 맨 위에 뜨는 업데이트 일지. 첫 줄은 굵게 뜹니다. 다 지우고 저장하면 자동 문구로 돌아갑니다.' + (add.length ? ' 이번에 고친 것을 아래에 붙여놨으니 필요 없으면 지우세요.' : '')));
+  box.appendChild(h('div', 'adm-tip', '업데이트 일지 창에 뜨는 글. 저장한 날 하루 동안만 방문자한테 뜹니다. 첫 줄은 굵게. 다 지우고 저장하면 자동 문구로 돌아갑니다.' + (add.length ? ' 이번에 고친 것을 아래에 붙여놨으니 필요 없으면 지우세요.' : '')));
   const t = admField(box, '업데이트 일지', txt + (add.length ? '\n' + add.join('\n') : ''), true, 8);
   const row = h('div', 'adm-row'); const msg = h('div', 'adm-msg'); row.appendChild(msg);
   const b1 = h('button', 'xp-btn', '저장'), b2 = h('button', 'xp-btn', '저장하고 끄기'), b3 = h('button', 'xp-btn', '그냥 끄기'); [b1, b2, b3].forEach(function (b) { b.type = 'button'; row.appendChild(b); }); box.appendChild(row);
-  const save = function () { return cfgSave({ updlog: t.value.replace(/\s+$/, '') }, msg).then(function (ok) { if (ok) { ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; } return ok; }); };
+  const save = function () { return cfgSave({ updlog: t.value.replace(/\s+$/, ''), updlogAt: kstDay() }, msg).then(function (ok) { if (ok) { ADMIN_EDITS.c = {}; ADMIN_EDITS.t = {}; } return ok; }); };
   b1.addEventListener('click', save); b2.addEventListener('click', function () { save().then(function (ok) { if (ok) adminOff(); }); }); b3.addEventListener('click', adminOff);
   openWin('admlog', '업데이트 일지', box, 460, true, true);
 }
@@ -3044,13 +3053,13 @@ function applyCfg(map) {
     if ((m = k.match(/^c:(.+):(tag|intro|hash)$/))) { const c = all.filter(function (x) { return x.name === m[1]; })[0]; if (!c) return;
       if (m[2] === 'hash') c.hash = v.split(/\s+/).filter(Boolean); else c[m[2]] = v; }
     else if (k.indexOf('t:') === 0) { CONFIG.trashNotes = CONFIG.trashNotes || {}; CONFIG.trashNotes[k.slice(2)] = v; }
-    else if (k === 'updlog') CONFIG.updlog = v;
+    else if (k === 'updlog') CONFIG.updlog = v; else if (k === 'updlogAt') CONFIG.updlogAt = v;
     else if (k === 'notice') CONFIG.notice = v; else if (k === 'marquee') CONFIG.marquee = v; else if (k === 'doc') { CONFIG.doc = CONFIG.doc || {}; CONFIG.doc.text = v; } });
 }
 function cfgCache(items) { try { const c = JSON.parse(localStorage.getItem('mb_cfg') || '{}') || {}; Object.keys(items).forEach(function (k) { c[k] = items[k]; }); localStorage.setItem('mb_cfg', JSON.stringify(c)); } catch (e) {} }
 function refreshLive() {
   document.querySelectorAll('#mq .mq-in span').forEach(function (s) { s.textContent = CONFIG.marquee; });
-  const pg = document.querySelector('.notice .page'); if (pg && pg.lastChild && pg.lastChild.nodeType === 3) pg.lastChild.nodeValue = CONFIG.notice;
+  const pg = document.querySelector('.n-notice .page'); if (pg) pg.textContent = CONFIG.notice;
 }
 function loadCfg() { return gbCall({ act: 'cfg' }).then(function (r) { if (!r || !r.ok || !r.map) return; applyCfg(r.map); try { localStorage.setItem('mb_cfg', JSON.stringify(r.map)); } catch (e) {} refreshLive(); }).catch(function () {}); }
 function cfgSave(items, msgEl) {
@@ -3110,30 +3119,42 @@ function adminNoteBtn(nb, it, name) {
 /* 구름 옆 관리자 토글: 끄면 관리자 모드도 꺼짐. 이번에 고친 게 있으면 업데이트 일지 창부터 띄움 */
 (function () { const b = h('button'); b.id = 'admTg'; b.type = 'button'; b.title = '관리자 모드 끄기'; b.appendChild(h('i')); b.appendChild(h('span', null, '관리자 ON')); desk.appendChild(b);
   b.addEventListener('click', function (e) { e.stopPropagation(); if (Object.keys(ADMIN_EDITS.c).length || Object.keys(ADMIN_EDITS.t).length) openAdminLog(); else adminOff(); }); })();
-try { applyCfg(JSON.parse(localStorage.getItem('mb_cfg') || 'null')); } catch (e) {}
-if ((CONFIG.guestbook || {}).api) loadCfg();
 addItem(mR, '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="2" width="6" height="1" fill="#000"/><rect x="4" y="3" width="1" height="4" fill="#000"/><rect x="11" y="3" width="1" height="4" fill="#000"/><rect x="3" y="7" width="10" height="7" fill="#f2c230" stroke="#000"/><rect x="7" y="9" width="2" height="3" fill="#000"/></svg>', '관리자 모드', '비번 필요', openAdmin);
 
-/* 입장 안내장: 들어오면 가운데에 메모장 하나 */
-function openNotice() {
-  const box = h('div', 'notepad notice');
-  const menu = h('div', 'menu');
-  ['파일(F)', '편집(E)', '도움말(H)'].forEach(function (m) { menu.appendChild(h('span', 'gb-off', m)); });
-  const page = h('div', 'page');
-  const U = CONFIG.update || {};
-  if (CONFIG.updlog) { const up = h('div', 'upd'); CONFIG.updlog.split('\n').forEach(function (l, i) { up.appendChild(h(i ? 'span' : 'b', null, l || '\u00a0')); }); page.appendChild(up); }
-  else if (U.v) { const up = h('div', 'upd'); up.appendChild(h('b', null, 'v' + U.v + ' 업데이트  ' + (U.date || '')));
-    const cnt = []; if ((U.newChars || []).length) cnt.push('캐릭터 ' + U.newChars.length + '명'); if ((U.newTrash || []).length) cnt.push('폐기설정 ' + U.newTrash.length + '개'); if ((U.newSongs || []).length) cnt.push('플리 ' + U.newSongs.length + '곡');
-    if (cnt.length) up.appendChild(h('span', null, '+ ' + cnt.join(' / ')));
-    if ((U.updChars || []).length) up.appendChild(h('span', null, '+ 캐릭터칸 업데이트 ' + U.updChars.length + '개'));
-    (U.notes || []).forEach(function (n) { up.appendChild(h('span', null, '+ ' + n)); }); page.appendChild(up); }
-  page.appendChild(document.createTextNode(CONFIG.notice));
-  const foot = h('div', 'foot');
-  const x = h('button', 'xp-btn', '닫기'); x.type = 'button';
-  x.addEventListener('click', function () { closeWin('notice'); });
-  foot.appendChild(x);
+function kstDay() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function hideToday(key) { try { return localStorage.getItem('mb_hide_' + key) === kstDay(); } catch (e) { return false; } }
+function heartCheck(foot, key) {
+  /* 오늘은 그만보기: 빈 하트 → 누르면 검은 하트. 그날(한국 날짜) 동안만 안 뜸 */
+  const b = h('button', 'heart-ck'); b.type = 'button'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', 'false');
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+  b.appendChild(h('span', null, '오늘은 그만보기'));
+  b.addEventListener('click', function () { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    try { if (on) localStorage.setItem('mb_hide_' + key, kstDay()); else localStorage.removeItem('mb_hide_' + key); } catch (e) {} });
+  foot.appendChild(b);
+}
+function noteWin(id, title, cls, fill, hideKey, width) {
+  const box = h('div', 'notepad notice ' + cls);
+  const menu = h('div', 'menu'); ['파일(F)', '편집(E)', '도움말(H)'].forEach(function (m) { menu.appendChild(h('span', 'gb-off', m)); });
+  const page = h('div', 'page'); fill(page);
+  const foot = h('div', 'foot'); heartCheck(foot, hideKey);
+  const x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin(id); }); foot.appendChild(x);
   box.appendChild(menu); box.appendChild(page); box.appendChild(foot);
-  openWin('notice', '안내장 - 메모장', box, 360, false, true);
+  openWin(id, title, box, width, false, true);
+}
+/* 입장 안내장 */
+function openNotice() { noteWin('notice', '안내장 - 메모장', 'n-notice', function (page) { page.textContent = CONFIG.notice; }, 'notice', 360); }
+/* 업데이트 일지: 업데이트가 있는 날에만 따로 뜸. 관리자가 쓴 일지가 오늘 거면 그걸, 아니면 자동 문구가 오늘 거면 그걸 */
+function todayLog() {
+  const d = kstDay(); if (CONFIG.updlog && CONFIG.updlogAt === d) return CONFIG.updlog;
+  const U = CONFIG.update || {}; const m = String(U.date || '').match(/^(\d\d)\.(\d\d)\.(\d\d)$/); if (m && '20' + m[1] + '-' + m[2] + '-' + m[3] === d) return autoLogText();
+  return '';
+}
+function logKey(t) { let x = 0; for (let i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) >>> 0; return 'log' + x; }
+function openUpdLog(force) {
+  const t = todayLog(); if (!t || wins.ulog) return; if (!force && hideToday(logKey(t))) return;
+  if (!force && Object.keys(wins).some(function (k) { return k !== 'notice' && k !== 'playlist'; })) return; /* 다른 창을 보고 있으면 끼어들지 않음 */
+  noteWin('ulog', '업데이트 일지 - 메모장', 'n-log', function (page) { const up = h('div', 'upd'); t.split('\n').forEach(function (l, i) { up.appendChild(h(i ? 'span' : 'b', null, l || '\u00a0')); }); page.appendChild(up); }, logKey(t), 340);
+  const w = wins.ulog && wins.ulog.win, n = wins.notice && wins.notice.win; if (w && n) { w.style.left = Math.max(4, n.offsetLeft - (innerWidth > 560 ? 70 : 0)) + 'px'; w.style.top = Math.max(4, n.offsetTop - 46) + 'px'; }
 }
 CONFIG.notice = "※안내장※\n입장을 환영합니다!\n도우미를 누르시면 다양한 기능이 들어있으며\n옆에 머리를 흔드는 마네킹을 누르시면\n저의 플리를 직접 들어보실 수 있습니다!\n(스포티파이 연결 가능)\n\n휴지통에서 꼭 폐기된 설정들을 만나보세요!";
 /* 업데이트 기록: 올릴 때마다 v를 0.1씩 올리고 날짜·내용을 바꿈.
@@ -3170,7 +3191,10 @@ function refreshNew() {
   put(document.getElementById('bustIc'), hot('플리'));
 }
 refreshNew();
-setTimeout(openNotice, 350);
+/* 관리자가 고친 글(저장해 둔 것 → 서버 것 순서)을 박혀 있는 글 위에 덮어씀. 그다음 안내장, 업데이트 일지 순서로 띄움 */
+try { applyCfg(JSON.parse(localStorage.getItem('mb_cfg') || 'null')); } catch (e) {}
+setTimeout(function () { if (!hideToday('notice')) openNotice(); }, 350);
+((CONFIG.guestbook || {}).api ? loadCfg() : Promise.resolve()).then(function () { setTimeout(openUpdLog, 500); });
 
 /* 맨 위 전광판 */
 (function () {
