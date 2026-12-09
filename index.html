@@ -2889,7 +2889,9 @@ CONFIG.shortcuts.forEach(function (s) {
 (function () {
   const ic = h('div', 'icon'); ic.innerHTML = FOLDER_SVG; ic.appendChild(h('div', 'label', '갤러리'));
   bindOpen(ic, openGallery, function () { selectOnly(iconsEl, ic); });
-  iconsEl.appendChild(ic);
+  /* 포스타입 바로가기 바로 위(앞)에 둠 */
+  const ps = Array.prototype.filter.call(iconsEl.children, function (n) { const l = n.querySelector('.label'); return l && l.textContent.indexOf('포스타입') >= 0; })[0];
+  iconsEl.insertBefore(ic, ps || null);
 })();
 desk.addEventListener('pointerdown', function (e) {
   if (e.target === desk || e.target === iconsEl) {
