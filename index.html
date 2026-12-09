@@ -1327,6 +1327,7 @@
   .dy-vh { font-size:14px !important; font-weight:700 !important; padding:2px 2px 8px; }
   .dy-vb { background:#fff; border:1px solid #000; padding:14px 16px; white-space:pre-wrap; word-break:break-word; line-height:1.85; font-size:14px !important; max-height:calc(100vh - 230px); min-height:160px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .dy-vb.empty { color:#999; }
+  .dy-theme { padding:6px; } .dy-theme .dy-swi { border:1px solid #000; border-bottom:none; } .dy-theme .dy-swi:last-child { border-bottom:1px solid #000; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -1620,7 +1621,7 @@ function openWin(id, title, bodyNode, width, panel, center) {
   if (!wins[id]) {
     const parent = id.indexOf('c:') === 0 ? 'f:' : (id === 'gbpass' || id === 'gbnone' || id === 'gblist') ? 'guestbook' : (id === 'qna' || id === 'nothing') ? 'assistant' : id === 'tnote' ? 'trash' : id === 'qboard' ? 'qna' : (id === 'qpass' || id === 'qview') ? 'qboard' : (id === 'dpass' || id === 'dwrite' || id === 'dlog') ? 'diary' : null;
     Object.keys(wins).forEach(function (k) {
-      if (k === id || k === 'playlist' || id === 'admq') return; /* 최종 저장 확인 창은 고치던 창을 닫지 않음 */
+      if (k === id || k === 'playlist' || id === 'admq' || id === 'theme') return; /* 색 고르는 창은 보던 창을 안 닫음 */ /* 최종 저장 확인 창은 고치던 창을 닫지 않음 */
       if ((id === 'notice' || id === 'ulog') && (k === 'notice' || k === 'ulog')) return; /* 안내장과 업데이트 일지는 같이 떠 있음 */
       if (parent && k.indexOf(parent) === 0) return;
       closeWin(k);
@@ -3458,14 +3459,7 @@ function openDiary() {
     else { read.classList.add('empty'); read.textContent = rows.length ? '글을 누르면 여기에 펼쳐짐' : ''; }
   }
   const x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('diary'); });
-  /* 테마 색 변경하기: 누르면 목록이 위로 펼쳐지고, 스크롤해서 골라 누름 */
-  const sw = h('div', 'dy-sw'), swb = h('button', 'xp-btn', '테마 색 변경하기'), swl = h('div', 'dy-swl'), swAll = [['원래 색', null]].concat(THEMES); swb.type = 'button';
-  function swMark() { Array.prototype.forEach.call(swl.children, function (c, i) { c.classList.toggle('on', THEME === swAll[i][1]); }); }
-  swAll.forEach(function (t) { const r = h('button', 'dy-swi'); r.type = 'button'; const c = h('i'); c.style.background = t[1] || '#000080'; r.appendChild(c); r.appendChild(h('span', null, t[0]));
-    r.addEventListener('click', function () { if (THEME !== t[1]) setTheme(t[1] || THEME); swMark(); sw.classList.remove('open'); }); swl.appendChild(r); });
-  swb.addEventListener('click', function () { sw.classList.toggle('open'); }); swMark();
-  sw.appendChild(swl); sw.appendChild(swb);
-  foot.appendChild(x); foot.appendChild(sw);
+  foot.appendChild(x);
   mid.appendChild(list); mid.appendChild(side);
   pane.appendChild(ph); pane.appendChild(lab); pane.appendChild(qw); pane.appendChild(mid); pane.appendChild(read);
   box.appendChild(tabsEl); box.appendChild(pane); box.appendChild(foot);
@@ -3479,6 +3473,17 @@ function openDiary() {
   iconsEl.insertBefore(ic, iconsEl.children[1] || null); /* 도우미 바로 밑 */
 })();
 addItem(mL, DIARY_SVG, CONFIG.diary.title, '제작일기', openDiary);
+/* 시작 메뉴 > 테마 색 변경하기: 작은 창에서 색을 골라 누름 (누른 사람 화면만, 머무는 동안만) */
+function openTheme() {
+  if (wins.theme) { focusWin('theme'); return; }
+  const box = h('div', 'dy dy-theme'), all = [['원래 색', null]].concat(THEMES);
+  function mark() { Array.prototype.forEach.call(box.children, function (c, i) { c.classList.toggle('on', THEME === all[i][1]); }); }
+  all.forEach(function (t) { const r = h('button', 'dy-swi'); r.type = 'button'; const c = h('i'); c.style.background = t[1] || '#000080'; r.appendChild(c); r.appendChild(h('span', null, t[0]));
+    r.addEventListener('click', function () { if (THEME !== t[1]) setTheme(t[1] || THEME); mark(); }); box.appendChild(r); });
+  mark();
+  openWin('theme', '테마 색 변경하기', box, 230, true, true);
+}
+addItem(mR, '<svg class="pxi" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1" y="1" width="14" height="14" fill="#000"/><rect x="2" y="2" width="6" height="6" fill="#ffd1dc"/><rect x="8" y="2" width="6" height="6" fill="#dccbff"/><rect x="2" y="8" width="6" height="6" fill="#c9efcf"/><rect x="8" y="8" width="6" height="6" fill="#fff3b0"/></svg>', '테마 색 변경하기', '창 색 바꾸기', openTheme);
 refreshNew();
 if ((CONFIG.guestbook || {}).api) loadDiary();
 </script>
