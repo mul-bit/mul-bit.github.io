@@ -2990,6 +2990,7 @@ function openNotice() {
   if (U.v) { const up = h('div', 'upd'); up.appendChild(h('b', null, 'v' + U.v + ' 업데이트  ' + (U.date || '')));
     const cnt = []; if ((U.newChars || []).length) cnt.push('캐릭터 ' + U.newChars.length + '명'); if ((U.newTrash || []).length) cnt.push('폐기설정 ' + U.newTrash.length + '개'); if ((U.newSongs || []).length) cnt.push('플리 ' + U.newSongs.length + '곡');
     if (cnt.length) up.appendChild(h('span', null, '+ ' + cnt.join(' / ')));
+    if ((U.updChars || []).length) up.appendChild(h('span', null, '+ 캐릭터칸 업데이트 ' + U.updChars.length + '개'));
     (U.notes || []).forEach(function (n) { up.appendChild(h('span', null, '+ ' + n)); }); page.appendChild(up); }
   page.appendChild(document.createTextNode(CONFIG.notice));
   const foot = h('div', 'foot');
@@ -3004,7 +3005,9 @@ CONFIG.notice = "※안내장※\n입장을 환영합니다!\n도우미를 누�
    newChars / newTrash / newSongs 에 이번에 새로 올린 이름을 적으면 NEW!가 반짝이고 맨 위로 올라옴 ('*' = 전부).
    방문자가 확인하면(브라우저에 기억) NEW!가 사라지고 원래 자리로 돌아감 */
 CONFIG.update = { v: '1.0', date: '26.12.09', notes: [],
-  newChars: ['차욱'], newTrash: ['차욱'], newSongs: [] };
+  newChars: ['차욱'], newTrash: ['차욱'], newSongs: [],
+  /* 캐릭터칸(나이ㅣ키ㅣ직업·줄거리·태그)을 채운 캐릭터 — 안내장에 개수만 뜸 */
+  updChars: ["고도", "고원배", "관국휘", "권백주", "권홍", "금순동", "김태용 (고딩태용)", "김태용 (늙태용)", "김태용 (젊태용)", "도여원", "딘 카터", "몬도", "무명", "문구일", "문성주", "문탁", "박명도", "박수영", "박원결", "배해진", "백지호"] };
 var SEEN_MAP = (function () { try { return JSON.parse(localStorage.getItem('mb_seen') || '{}') || {}; } catch (e) { return {}; } })();
 function newKey(kind, name) { const U = CONFIG.update || {}; /* 아이콘은 새 목록이 바뀌면 다시 뜨게 목록까지 열쇠에 넣음 */
   return kind + ':' + name + '@' + (U.v || '') + (kind === 'f' ? '#' + [U.newChars, U.newTrash, U.newSongs].map(function (l) { return (l || []).join(','); }).join('|') : ''); }
