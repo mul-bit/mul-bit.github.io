@@ -1344,6 +1344,17 @@
   @keyframes dysign { from { transform:translateX(0); } to { transform:translateX(-50%); } }
   @media (max-width:520px) { .dy-sign { height:22px; line-height:22px; font-size:12px; } }
   @media (prefers-reduced-motion:reduce) { .dy-sign.run .dy-sign-t { animation:none; } }
+  .dy-rx { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; padding:6px; border:1px solid #000; background:#fff; min-height:44px; align-items:center; }
+  .dy-rx-c { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:48px; height:30px; padding:0 7px; border:1px solid #999; background:#f4f4f4; cursor:pointer; font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:17px !important; line-height:1; color:#000; }
+  .dy-rx-c b { font-family:inherit; font-size:12px !important; font-weight:700; }
+  .dy-rx-c.me { border-color:#e0115f; background:#ffe3ec; }
+  .dy-rx-e { color:#999; font-size:12px !important; padding:0 4px; }
+  .dy-pal { display:none; grid-template-columns:repeat(7, 1fr); gap:4px; margin-top:6px; padding:6px; border:1px solid #000; background:#fff; }
+  .dy-pal.on { display:grid; }
+  .dy-pal button { height:34px; padding:0; border:1px solid #bbb; background:#fff; cursor:pointer; font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:19px !important; line-height:1; }
+  .dy-pal button:hover { background:#eee; } .dy-pal button.me { border-color:#e0115f; background:#ffe3ec; }
+  .dy-rxbar { display:flex; align-items:center; gap:8px; min-width:0; } .dy-rxmsg { font-size:11px !important; color:#555; line-height:1.3; } .dy-rxbar .xp-btn { white-space:nowrap; flex:none; } .dy-foot > .xp-btn { flex:none; white-space:nowrap; margin-left:8px; }
+  .dy-view .dy-vb { max-height:calc(100vh - 300px); min-height:120px; } .dy-view.pal .dy-vb { max-height:calc(100vh - 530px); min-height:80px; }
   .dy-pick { display:flex; gap:6px; } .dy-pick .xp-btn.on { font-weight:700; background:#fff; }
   @media (max-width:520px) { .dy-side { width:66px; } .dy-ph { height:150px; } .dy-tab { padding:6px 8px; } .dy-tab.on { padding:8px 9px 9px; } }
 </style>
@@ -3457,12 +3468,45 @@ function openDyDel(post) {
   openWin('dwrite', '구구절절 - 지우기', box, 300, true, true);
 }
 /* 제작자 로그(플레이 로그)는 길어서, 목록에서 누르면 따로 창이 떠서 보여 줌 */
+/* 스티커(이모지 반응): 글마다 한 사람 3개까지. 누가 눌렀는지는 이 브라우저에 박힌 임의 번호로만 구분 */
+const RX_SET = ['❤️', '🖤', '🤍', '💛', '🫶', '😂', '🤣', '😭', '🥹', '😍', '🥰', '😳', '🫠', '😱', '🤔', '🤤', '👍', '👏', '🙏', '👀', '🔥', '✨', '💯', '💦', '🐧', '🐬', '🐋', '🕊️'], RX_MAX = 3;
+let RX_MINE = {}; try { RX_MINE = JSON.parse(localStorage.getItem('mb_rx') || '{}') || {}; } catch (e) {}
+let RX_CID = ''; try { RX_CID = localStorage.getItem('mb_cid') || ''; } catch (e) {}
+if (!/^[a-z0-9]{8,40}$/.test(RX_CID)) { RX_CID = ''; for (let i = 0; i < 20; i++) RX_CID += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)); try { localStorage.setItem('mb_cid', RX_CID); } catch (e) {} }
+function rxSave() { try { localStorage.setItem('mb_rx', JSON.stringify(RX_MINE)); } catch (e) {} }
+function dyRxBox(r, box) {
+  const grid = h('div', 'dy-rx'), pal = h('div', 'dy-pal'), bar = h('div', 'dy-rxbar'), btn = h('button', 'xp-btn', '스티커'), msg = h('span', 'dy-rxmsg', '');
+  btn.type = 'button'; let busy = false;
+  const mine = function () { return RX_MINE[r.id] || []; };
+  const say = function (t) { msg.textContent = t || ('내 스티커 ' + mine().length + ' / ' + RX_MAX); };
+  function draw() {
+    grid.textContent = ''; const rx = r.rx || {}, keys = Object.keys(rx).filter(function (e) { return rx[e] > 0; }).sort(function (a, b) { return rx[b] - rx[a]; });
+    if (!keys.length) grid.appendChild(h('span', 'dy-rx-e', '아직 스티커 없음. 첫 스티커 박아보셈'));
+    keys.forEach(function (e) { const c = h('button', 'dy-rx-c' + (mine().indexOf(e) >= 0 ? ' me' : '')); c.type = 'button'; c.appendChild(h('span', null, e)); c.appendChild(h('b', null, String(rx[e]))); c.addEventListener('click', function () { tog(e); }); grid.appendChild(c); });
+    Array.prototype.forEach.call(pal.children, function (b) { b.classList.toggle('me', mine().indexOf(b._e) >= 0); });
+  }
+  function tog(e) {
+    if (busy) return; const m = mine().slice(), at = m.indexOf(e), on = at < 0;
+    if (on && m.length >= RX_MAX) { say(RX_MAX + '개까지임. 하나 빼고 박으셈'); return; }
+    busy = true; say('박는 중...');
+    gbCall({ act: 'dreact', id: r.id, e: e, cid: RX_CID, on: on ? '1' : '0' }).then(function (res) {
+      if (res && res.rx) r.rx = res.rx;
+      if (res && res.ok) { if (on) m.push(e); else m.splice(at, 1); if (m.length) RX_MINE[r.id] = m; else delete RX_MINE[r.id]; rxSave(); say(); }
+      else say(res && res.err === 'max' ? '한 글에 ' + RX_MAX + '개까지임' : res && res.err === 'full' ? '이 글은 스티커가 꽉 참' : res && res.err === 'none' ? '지워진 글임' : '실패함. 다시 눌러보셈');
+    }).catch(function () { say('연결 실패. 다시 눌러보셈'); }).then(function () { busy = false; draw(); });
+  }
+  RX_SET.forEach(function (e) { const b = h('button', null, e); b.type = 'button'; b._e = e; b.addEventListener('click', function () { tog(e); }); pal.appendChild(b); });
+  btn.addEventListener('click', function () { const on = !pal.classList.contains('on'); pal.classList.toggle('on', on); box.classList.toggle('pal', on); btn.textContent = on ? '스티커 닫기' : '스티커'; });
+  bar.appendChild(btn); bar.appendChild(msg); say(); draw();
+  box.appendChild(grid); box.appendChild(pal);
+  return bar;
+}
 function openDyView(r) {
   const nl = r.text.indexOf('\n'), title = nl < 0 ? r.text : r.text.slice(0, nl), box = h('div', 'dy dy-view');
   box.appendChild(h('div', 'dy-vh', dyStamp(r.t) + ' : ' + title));
   const body = h('div', 'dy-vb', nl < 0 ? '' : r.text.slice(nl + 1)); if (nl < 0) { body.classList.add('empty'); body.textContent = '내용 없음'; }
   box.appendChild(body);
-  const foot = h('div', 'dy-foot'), x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('dlog'); }); foot.appendChild(h('span')); foot.appendChild(x); box.appendChild(foot);
+  const foot = h('div', 'dy-foot'), x = h('button', 'xp-btn', '닫기'); x.type = 'button'; x.addEventListener('click', function () { closeWin('dlog'); }); foot.appendChild(dyRxBox(r, box)); foot.appendChild(x); box.appendChild(foot);
   if (wins.dlog) closeWin('dlog');
   openWin('dlog', title.slice(0, 30) + ' - ' + (dyTab(r.tab) || {}).name, box, 560, false, true);
 }
