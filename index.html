@@ -1814,7 +1814,7 @@ function openGuestbook() {
   const l1 = h('label', null, '닉네임');
   const nick = h('input'); nick.type = 'text'; nick.maxLength = 20; nick.placeholder = '이름 없는 방문자';
   const l2 = h('label', null, '메모');
-  const memo = h('textarea'); memo.maxLength = 240; memo.placeholder = '하고 싶은 말을 남겨주세요';
+  const memo = h('textarea'); memo.maxLength = 240; memo.placeholder = '하고 싶은 말을 남겨주세요!\n모두 파일에 기록되어 제가 매일매일 확인합니다!\n감사합니당';
   const row = h('div', 'row');
   const cnt = h('span', 'cnt', '0 / 240');
   const save = h('button', 'xp-btn', '저장'); save.type = 'button';
